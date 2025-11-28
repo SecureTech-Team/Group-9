@@ -1,0 +1,7 @@
+[2025-11-28 20:10:00] Endpoint status normal
+endpoint_ip=192.168.1.12
+hostname=LINUX-SRV-01
+os=Ubuntu 22.04
+status=Running
+changed_files=3
+action=NO_ALERT

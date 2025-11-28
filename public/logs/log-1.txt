@@ -1,0 +1,8 @@
+[2025-11-28 20:05:00] MASS_FILE_CHANGE detected
+endpoint_ip=192.168.1.11
+hostname=WIN-HOST-02
+os=Windows 10
+status=Under Attack
+changed_files=154
+action=ALERT_SENT_TO_SIEM
+action=HOST_ISOLATED

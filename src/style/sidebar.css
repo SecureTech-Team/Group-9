@@ -1,0 +1,57 @@
+.sidebar {
+  width: 230px;
+  height: 100vh;
+  background: #020617;
+  color: #e5e7eb;
+  padding: 20px 16px;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  transition: transform 0.25s ease, width 0.25s ease, padding 0.25s ease;
+}
+
+.sidebar-hidden {
+  transform: translateX(-100%);
+  width: 0;
+  padding: 0;
+  border: none;
+}
+
+.sidebar-title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 24px;
+}
+
+.sidebar-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.sidebar-link {
+  padding: 8px 10px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: #e5e7eb;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  border-left: 3px solid transparent;
+}
+
+.sidebar-link:hover {
+  background: #111827;
+}
+
+.sidebar-link.active {
+  background: #111827;
+  border-left-color: #6366f1; /* incə “göy” xətt */
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  font-size: 11px;
+  color: #6b7280;
+  padding-top: 12px;
+  border-top: 1px solid #111827;
+}

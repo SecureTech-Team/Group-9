@@ -1,0 +1,21 @@
+[
+  {
+    "id": "log-1",
+    "file": "log-1.txt",
+    "endpointIp": "192.168.1.11",
+    "hostname": "WIN-HOST-02",
+    "os": "Windows 10",
+    "status": "Under Attack",
+    "timestamp": "2025-11-28T20:05:00Z"
+  },
+  
+  {
+    "id": "log-2",
+    "file": "log-2.txt",
+    "endpointIp": "192.168.1.12",
+    "hostname": "LINUX-SRV-01",
+    "os": "Ubuntu 22.04",
+    "status": "Running",
+    "timestamp": "2025-11-28T20:10:00Z"
+  }
+]

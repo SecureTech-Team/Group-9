@@ -1,0 +1,46 @@
+import React from "react";
+import EndpointTable from "../components/EndpointTable";
+
+const endpointsData = [
+  {
+    ip: "192.168.1.10",
+    hostname: "WIN-HOST-01",
+    os: "Windows 10",
+    status: "Running",
+    agent: "Online",
+    lastSeen: "2025-11-28 20:00",
+  },
+  {
+    ip: "192.168.1.11",
+    hostname: "WIN-HOST-02",
+    os: "Windows 10",
+    status: "Under Attack",
+    agent: "Online",
+    lastSeen: "2025-11-28 20:02",
+  },
+  {
+    ip: "192.168.1.12",
+    hostname: "LINUX-SRV-01",
+    os: "Ubuntu 22.04",
+    status: "Suspicious",
+    agent: "Offline",
+    lastSeen: "2025-11-28 19:58",
+  },
+];
+
+const Endpoints = () => {
+  return (
+    <div>
+      <h1 className="text-xl font-semibold mb-3 text-gray-800">
+        Endpoints (Agent-based)
+      </h1>
+      <p className="text-sm text-gray-500 mb-3">
+        Bu cədvəl agent vasitəsilə görünən hostları göstərir: IP, hostname, OS,
+        status və s.
+      </p>
+      <EndpointTable endpoints={endpointsData} />
+    </div>
+  );
+};
+
+export default Endpoints;

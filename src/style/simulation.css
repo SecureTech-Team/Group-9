@@ -1,0 +1,205 @@
+.sim-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.sim-header-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sim-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #111827;
+  margin: 0;
+}
+
+.sim-subtitle {
+  font-size: 13px;
+  color: #6b7280;
+  margin-top: 4px;
+}
+
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 18px;
+}
+
+/* Card base */
+.sim-card {
+  background: #ffffff;
+  border-radius: 16px;
+  border: 1px solid #e5e7eb;
+  padding: 16px 18px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.sim-card-title {
+  margin: 0 0 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.sim-card-text {
+  font-size: 13px;
+  color: #4b5563;
+}
+
+/* Buttons */
+.sim-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.sim-btn {
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, border-color 0.15s ease,
+    transform 0.08s ease;
+}
+
+.sim-btn.primary {
+  background: #dc2626;
+  color: #f9fafb;
+  border-color: #b91c1c;
+}
+
+.sim-btn.primary:hover {
+  background: #b91c1c;
+}
+
+.sim-btn.secondary {
+  background: #111827;
+  color: #f9fafb;
+  border-color: #020617;
+}
+
+.sim-btn.secondary:hover {
+  background: #020617;
+}
+
+.sim-btn.ghost {
+  background: #f9fafb;
+  color: #111827;
+  border-color: #e5e7eb;
+}
+
+.sim-btn.ghost:hover {
+  background: #e5e7eb;
+}
+
+.sim-btn:active {
+  transform: translateY(1px);
+}
+
+.sim-note {
+  font-size: 11px;
+  color: #6b7280;
+  margin-top: 8px;
+}
+
+/* Summary list */
+.sim-summary-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 13px;
+  color: #374151;
+}
+
+.sim-summary-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+.sim-summary-list li:last-child {
+  border-bottom: none;
+}
+
+.sim-summary-list .label {
+  font-weight: 600;
+  color: #4b5563;
+}
+
+.sim-summary-list .value {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+}
+
+.sim-summary-list .value.accent {
+  color: #b91c1c;
+}
+
+.sim-summary-list .value.success {
+  color: #15803d;
+}
+
+/* Timeline */
+.sim-timeline-card {
+  max-height: 480px;
+  overflow: auto;
+}
+
+.sim-timeline {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  border-left: 2px solid #e5e7eb;
+}
+
+.sim-timeline li {
+  position: relative;
+  padding: 10px 0 10px 16px;
+}
+
+.sim-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 16px;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #4f46e5;
+  border: 2px solid #e5e7eb;
+}
+
+.sim-timeline .time {
+  font-size: 11px;
+  color: #6b7280;
+  display: inline-block;
+  margin-bottom: 2px;
+}
+
+.sim-timeline .event-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.sim-timeline .event-text {
+  font-size: 12px;
+  color: #4b5563;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .sim-layout {
+    grid-template-columns: 1fr;
+  }
+}
