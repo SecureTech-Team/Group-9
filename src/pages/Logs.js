@@ -75,21 +75,32 @@ export default function Logs() {
   const totalHosts = new Set(logs.map((l) => l.host)).size;
   const totalSourcetypes = new Set(logs.map((l) => l.sourcetype)).size;
 
-  const sourcetypeOptions = ["All", ...Array.from(new Set(logs.map((l) => l.sourcetype)))];
-  const sourceOptions = ["All", ...Array.from(new Set(logs.map((l) => l.source)))];
+  // ====== BURDA DƏYİŞİKLİK VAR ======
+  // Həmişə görünməli olan sourcetype-lar (ransom da daxil)
+  const builtInTypes = ["ransom"];
+
+  const sourcetypeOptions = [
+    "All",
+    ...Array.from(
+      new Set([...builtInTypes, ...logs.map((l) => l.sourcetype)])
+    ),
+  ];
+
+  const sourceOptions = [
+    "All",
+    ...Array.from(new Set(logs.map((l) => l.source))),
+  ];
 
   return (
     <div className="logs-page">
       {/* ========== HERO ========== */}
       <div className="logs-hero">
         <div>
-          <div className="logs-hero-badge">
-            LIVE SPLUNK FEED
-          </div>
+          <div className="logs-hero-badge">LIVE SPLUNK FEED</div>
           <h1 className="logs-hero-title">Splunk Logs</h1>
           <p className="logs-hero-subtitle">
-            Monitor and analyze events collected during ransomware simulations and live
-            activity in real time.
+            Monitor and analyze events collected during ransomware simulations
+            and live activity in real time.
           </p>
         </div>
 
@@ -252,7 +263,10 @@ export default function Logs() {
 
               {!loading && logs.length === 0 && (
                 <tr>
-                  <td colSpan={6} style={{ textAlign: "center", padding: "16px" }}>
+                  <td
+                    colSpan={6}
+                    style={{ textAlign: "center", padding: "16px" }}
+                  >
                     No logs found for the selected filters.
                   </td>
                 </tr>
