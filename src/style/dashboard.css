@@ -1,4 +1,6 @@
-/* ---- Stats cards (Overview üst hissə) ---- */
+/* ===== OVERVIEW DARK-NEON SOC THEME ===== */
+
+/* ⬆️ ÜST STAT KARTLAR =============================== */
 
 .cards-grid {
   display: grid;
@@ -8,63 +10,78 @@
 }
 
 .stat-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 16px 18px;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+  padding: 18px 20px;
+  border-radius: 18px;
+
+  background: radial-gradient(circle at top left, #0f172a 0%, #020617 65%);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+
+  backdrop-filter: blur(6px);
 }
 
 .stat-label {
   font-size: 12px;
-  color: #6b7280;
+  color: #9ca3af;
   margin-bottom: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
 }
 
 .stat-value {
-  font-size: 22px;
+  font-size: 26px;
   font-weight: 700;
-  color: #111827;
+  color: #e5e7eb;
 }
 
-/* ---- Endpoint table ---- */
+
+
+/* ========== ENDPOINT TABLE ========================= */
 
 .endpoint-card {
-  background: #ffffff;
-  border-radius: 16px;
+  background: radial-gradient(circle at top left, #0b1120 0%, #020617 70%);
+  border-radius: 18px;
   padding: 16px 18px;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
 }
 
 .endpoint-table {
   width: 100%;
   border-collapse: collapse;
   font-size: 13px;
+  color: #e5e7eb;
 }
 
 .endpoint-table thead {
-  background: #f3f4f6;
+  background: #020617;
 }
 
 .endpoint-table th,
 .endpoint-table td {
   padding: 8px 10px;
   text-align: left;
+  border-bottom: 1px solid #111827;
 }
 
 .endpoint-table th {
   font-weight: 600;
-  color: #4b5563;
-  border-bottom: 1px solid #e5e7eb;
+  color: #9ca3af;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .endpoint-table tbody tr:nth-child(even) {
-  background: #f9fafb;
+  background: rgba(15, 23, 42, 0.9);
+}
+
+.endpoint-table tbody tr:nth-child(odd) {
+  background: rgba(15, 23, 42, 0.8);
 }
 
 .endpoint-table tbody tr:hover {
-  background: #eef2ff;
+  background: #111827;
 }
 
 .mono {
@@ -77,10 +94,12 @@
 }
 
 .muted {
-  color: #6b7280;
+  color: #9ca3af;
 }
 
-/* ---- Status badges for endpoints ---- */
+
+
+/* ========== STATUS BADGES ========================= */
 
 .status-badge {
   display: inline-block;
@@ -91,25 +110,30 @@
   border: 1px solid transparent;
 }
 
+/* Running – neon green */
 .status-badge.running {
-  background: #ecfdf3;
-  color: #15803d;
-  border-color: #bbf7d0;
+  background: rgba(34, 197, 94, 0.16);
+  color: #bbf7d0;
+  border-color: rgba(34, 197, 94, 0.8);
 }
 
+/* Under attack – neon red */
 .status-badge.attack {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
+  background: rgba(248, 113, 113, 0.16);
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.85);
 }
 
+/* Suspicious – neon amber */
 .status-badge.suspicious {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fed7aa;
+  background: rgba(234, 179, 8, 0.16);
+  color: #facc15;
+  border-color: rgba(234, 179, 8, 0.85);
 }
 
-/* ---- Overview alt hissə layout (Endpoints + Alerts yan-yana) ---- */
+
+
+/* ======= LAYOUT: ENDPOINT TABLE + ALERTS SIDE ======== */
 
 .dashboard-grid {
   display: grid;
@@ -125,14 +149,17 @@
   min-width: 0;
 }
 
-/* ---- Alerts card (Recent Alerts) ---- */
+
+
+/* ============== ALERTS CARD ======================== */
 
 .alerts-card {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 14px 16px;
-  border: 1px solid #e5e7eb;
-  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+  background: radial-gradient(circle at top left, #0b1220 0%, #020617 70%);
+  border-radius: 18px;
+  padding: 16px 18px;
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(10px);
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -143,39 +170,39 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 8px;
+  color: #9ca3af;
 }
 
 .alerts-header h3 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #111827;
-}
-
-.alerts-count {
-  font-size: 11px;
-  color: #6b7280;
+  color: #e5e7eb;
 }
 
 .alerts-list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
   max-height: 260px;
   overflow-y: auto;
 }
 
+
+
+/* === ALERT ITEM === */
+
 .alert-item {
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  padding: 8px 9px;
-  background: #f9fafb;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: rgba(15, 23, 42, 0.9);
+  border: 1px solid #111827;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .alert-item:hover {
-  background: #eef2ff;
-  border-color: #6366f1;
+  background: rgba(34, 211, 238, 0.08);
+  border-color: rgba(34, 211, 238, 0.5);
 }
 
 .alert-main {
@@ -186,14 +213,14 @@
 }
 
 .alert-title {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
-  color: #111827;
+  color: #e5e7eb;
 }
 
 .alert-meta {
   font-size: 11px;
-  color: #6b7280;
+  color: #9ca3af;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -202,11 +229,12 @@
 .meta-ip,
 .meta-host,
 .meta-time {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
-    "Liberation Mono", "Courier New", monospace;
+  font-family: "JetBrains Mono", monospace;
 }
 
-/* Severity pill for alerts */
+
+
+/* === SEVERITY PILL (NEON) === */
 
 .severity-pill {
   display: inline-block;
@@ -217,25 +245,35 @@
 }
 
 .severity-pill.critical {
-  background: #fef2f2;
-  color: #b91c1c;
-  border: 1px solid #fecaca;
+  background: rgba(239, 68, 68, 0.16);
+  border: 1px solid rgba(239, 68, 68, 0.85);
+  color: #fecaca;
 }
 
 .severity-pill.high {
-  background: #fffbeb;
-  color: #92400e;
-  border: 1px solid #fed7aa;
+  background: rgba(249, 115, 22, 0.16);
+  border: 1px solid rgba(249, 115, 22, 0.85);
+  color: #fed7aa;
 }
 
 .severity-pill.medium {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border: 1px solid #bfdbfe;
+  background: rgba(234, 179, 8, 0.16);
+  border: 1px solid rgba(234, 179, 8, 0.85);
+  color: #facc15;
 }
 
 .severity-pill.low {
-  background: #ecfdf3;
-  color: #15803d;
-  border: 1px solid #bbf7d0;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(34, 197, 94, 0.85);
+  color: #bbf7d0;
+}
+
+
+
+/* ===== RESPONSIVE ===== */
+
+@media (max-width: 1024px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
 }

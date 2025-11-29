@@ -3,7 +3,15 @@
   display: flex;
   height: 100vh;
   overflow: hidden;
-  background: #f3f4f6;
+
+  /* 🔥 DARK MODE BACKGROUND (gradient) */
+  background: linear-gradient(
+    135deg,
+    #020617 0%,
+    #0b1220 40%,
+    #111827 100%
+  ) !important;
+
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
@@ -23,14 +31,20 @@
   flex-direction: column;
   height: 100vh;
   transition: width 0.25s ease;
-  background: #f9fafb;
+
+  /* 🔥 Buranı da dark edirik */
+  background: transparent !important;
 }
 
-/* Kontent */
+/* Kontent (scrollable area) */
 .app-content {
   flex: 1;
   padding: 18px 26px;
   overflow-y: auto;
+  
+  /* 🔥 Content fonu da transparent olsun */
+  background: transparent !important;
+  color: #e5e7eb;
 }
 
 /* Başlıq */
@@ -38,23 +52,25 @@
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 14px;
-  color: #111827;
+  color: #e5e7eb; /* 🔥 Dark-a uyğun text rəngi */
 }
 
-/* Scroll bar */
+/* 🔥 CYBER-SOC SCROLLBAR */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 10px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #e5e7eb;
+  background: #0f172a;
+  border-radius: 10px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #9ca3af;
-  border-radius: 8px;
+  background: linear-gradient(180deg, #4f46e5, #22d3ee);
+  border-radius: 10px;
+  border: 2px solid #0f172a;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: linear-gradient(180deg, #6366f1, #06b6d4);
 }

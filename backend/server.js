@@ -38,7 +38,7 @@ app.get("/api/logs", async (req, res) => {
     // BU QUERY Splunk UI-də istifadə etdiyinlə EYNİDİR:
     // source="dns.log.gz" host="splunk" sourcetype="dns"
     const searchQuery =
-      'search source="dns.log.gz" host="splunk" sourcetype="dns" | head 50';
+      'search source=* | head 50';
 
     // Curl-da -d ilə göndərdiyimizin eynisi
     const params = new URLSearchParams();

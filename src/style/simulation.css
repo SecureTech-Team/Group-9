@@ -1,9 +1,12 @@
+/* ===== SIMULATION & RESTORE — DARK NEON THEME ===== */
+
 .sim-page {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
+/* Header row */
 .sim-header-row {
   display: flex;
   justify-content: space-between;
@@ -13,48 +16,54 @@
 .sim-title {
   font-size: 22px;
   font-weight: 600;
-  color: #111827;
+  color: #e5e7eb;
   margin: 0;
 }
 
 .sim-subtitle {
   font-size: 13px;
-  color: #6b7280;
+  color: #9ca3af;
   margin-top: 4px;
 }
 
+/* Left + right grid */
 .sim-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 18px;
 }
 
-/* Card base */
+.sim-left {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* ===== BASE CARD ===== */
+
 .sim-card {
-  background: #ffffff;
-  border-radius: 16px;
-  border: 1px solid #e5e7eb;
+  background: radial-gradient(circle at top left, #0b1120 0%, #020617 70%);
+  border-radius: 18px;
+  border: 1px solid rgba(148, 163, 184, 0.2);
   padding: 16px 18px;
-  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(8px);
 }
 
 .sim-card-title {
   margin: 0 0 10px;
   font-size: 15px;
   font-weight: 600;
-  color: #111827;
-}
-.sim-left{
-      display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-.sim-card-text {
-  font-size: 13px;
-  color: #4b5563;
+  color: #e5e7eb;
 }
 
-/* Buttons */
+.sim-card-text {
+  font-size: 13px;
+  color: #cbd5f5;
+}
+
+/* ===== BUTTONS ===== */
+
 .sim-actions {
   display: flex;
   flex-direction: column;
@@ -71,37 +80,41 @@
   cursor: pointer;
   text-align: left;
   transition: background 0.15s ease, border-color 0.15s ease,
-    transform 0.08s ease;
+    transform 0.08s ease, box-shadow 0.15s ease;
 }
 
+/* Primary – “Encrypt Test Folder” (qırmızı neon) */
 .sim-btn.primary {
-  background: #dc2626;
-  color: #f9fafb;
-  border-color: #b91c1c;
+  background: linear-gradient(90deg, #ef4444, #b91c1c);
+  color: #fef2f2;
+  border-color: #f97373;
+  box-shadow: 0 10px 25px rgba(239, 68, 68, 0.55);
 }
 
 .sim-btn.primary:hover {
-  background: #b91c1c;
+  background: linear-gradient(90deg, #dc2626, #991b1b);
 }
 
+/* Secondary – tünd düymələr */
 .sim-btn.secondary {
-  background: #111827;
-  color: #f9fafb;
-  border-color: #020617;
+  background: radial-gradient(circle at top left, #020617 0%, #020617 70%);
+  color: #e5e7eb;
+  border-color: rgba(148, 163, 184, 0.5);
 }
 
 .sim-btn.secondary:hover {
   background: #020617;
 }
 
+/* Ghost – açıq kontur düymə */
 .sim-btn.ghost {
-  background: #f9fafb;
-  color: #111827;
-  border-color: #e5e7eb;
+  background: transparent;
+  color: #e5e7eb;
+  border-color: rgba(148, 163, 184, 0.5);
 }
 
 .sim-btn.ghost:hover {
-  background: #e5e7eb;
+  background: rgba(148, 163, 184, 0.1);
 }
 
 .sim-btn:active {
@@ -110,17 +123,18 @@
 
 .sim-note {
   font-size: 11px;
-  color: #6b7280;
+  color: #9ca3af;
   margin-top: 8px;
 }
 
-/* Summary list */
+/* ===== SUMMARY LIST (Last Simulation Summary) ===== */
+
 .sim-summary-list {
   list-style: none;
   padding: 0;
   margin: 0;
   font-size: 13px;
-  color: #374151;
+  color: #e5e7eb;
 }
 
 .sim-summary-list li {
@@ -128,7 +142,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 0;
-  border-bottom: 1px dashed #e5e7eb;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
 }
 
 .sim-summary-list li:last-child {
@@ -137,23 +151,25 @@
 
 .sim-summary-list .label {
   font-weight: 600;
-  color: #4b5563;
+  color: #9ca3af;
 }
 
 .sim-summary-list .value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
+  color: #e5e7eb;
 }
 
 .sim-summary-list .value.accent {
-  color: #b91c1c;
+  color: #f97373;
 }
 
 .sim-summary-list .value.success {
-  color: #15803d;
+  color: #4ade80;
 }
 
-/* Timeline */
+/* ===== TIMELINE (Incident Timeline) ===== */
+
 .sim-timeline-card {
   max-height: 480px;
   overflow: auto;
@@ -163,7 +179,7 @@
   list-style: none;
   padding: 0;
   margin: 4px 0 0;
-  border-left: 2px solid #e5e7eb;
+  border-left: 2px solid rgba(75, 85, 99, 0.8);
 }
 
 .sim-timeline li {
@@ -171,21 +187,23 @@
   padding: 10px 0 10px 16px;
 }
 
+/* Neon timeline dots */
 .sim-timeline li::before {
   content: "";
   position: absolute;
-  left: -6px;
+  left: -7px;
   top: 16px;
-  width: 10px;
-  height: 10px;
+  width: 11px;
+  height: 11px;
   border-radius: 999px;
-  background: #4f46e5;
-  border: 2px solid #e5e7eb;
+  background: radial-gradient(circle, #22d3ee 0%, #4f46e5 60%, #020617 100%);
+  border: 2px solid #020617;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.9);
 }
 
 .sim-timeline .time {
   font-size: 11px;
-  color: #6b7280;
+  color: #9ca3af;
   display: inline-block;
   margin-bottom: 2px;
 }
@@ -193,12 +211,12 @@
 .sim-timeline .event-title {
   font-size: 13px;
   font-weight: 600;
-  color: #111827;
+  color: #e5e7eb;
 }
 
 .sim-timeline .event-text {
   font-size: 12px;
-  color: #4b5563;
+  color: #cbd5f5;
 }
 
 /* Responsive */

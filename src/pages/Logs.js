@@ -1,198 +1,224 @@
+// src/pages/Logs.js
 import React, { useEffect, useState, useMemo } from "react";
 import "../style/logs.css";
 
-const statusClass = (status) => {
-  switch (status) {
-    case "Under Attack":
-      return "log-status-badge attack";
-    case "Suspicious":
-      return "log-status-badge suspicious";
-    case "Running":
-      return "log-status-badge running";
-    default:
-      return "log-status-badge";
-  }
-};
-
 const Logs = () => {
   const [logs, setLogs] = useState([]);
-  const [selectedLog, setSelectedLog] = useState(null);
-  const [logContent, setLogContent] = useState("");
-  const [loadingList, setLoadingList] = useState(true);
-  const [loadingContent, setLoadingContent] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  // index.json-u oxu
+  const [search, setSearch] = useState("");
+  const [sourcetypeFilter, setSourcetypeFilter] = useState("ALL");
+  const [sourceFilter, setSourceFilter] = useState("ALL");
+
   useEffect(() => {
-    const fetchLogsIndex = async () => {
+    const fetchLogs = async () => {
       try {
-        setLoadingList(true);
-        const res = await fetch("/logs/index.json?_=" + Date.now());
-        if (!res.ok) throw new Error("Unable to load logs index");
+        setLoading(true);
+        setError(null);
+
+        const res = await fetch("http://192.168.110.178:5000/api/logs");
+        if (!res.ok) {
+          throw new Error("Backenddən cavab gəlmədi: " + res.status);
+        }
+
         const data = await res.json();
-        setLogs(data);
-        if (data.length > 0) setSelectedLog(data[0]);
+        setLogs(data || []);
       } catch (err) {
-        console.error(err);
-        setError("Log index load olunmadı");
+        console.error("LOG FETCH ERROR:", err);
+        setError(err.message);
       } finally {
-        setLoadingList(false);
+        setLoading(false);
       }
     };
 
-    fetchLogsIndex();
+    fetchLogs();
   }, []);
 
-  // seçilmiş log-un .txt faylını oxu
-  useEffect(() => {
-    const fetchContent = async () => {
-      if (!selectedLog) return;
-      try {
-        setLoadingContent(true);
-        setLogContent("");
-        const res = await fetch(`/logs/${selectedLog.file}?_=` + Date.now());
-        if (!res.ok) throw new Error("Unable to load log file");
-        const text = await res.text();
-        setLogContent(text);
-      } catch (err) {
-        console.error(err);
-        setLogContent("Log məzmunu oxunmadı");
-      } finally {
-        setLoadingContent(false);
+  // Unikal source & sourcetype-lar
+  const uniqueSourcetypes = useMemo(
+    () => ["ALL", ...Array.from(new Set(logs.map((l) => l.sourcetype).filter(Boolean)))],
+    [logs]
+  );
+
+  const uniqueSources = useMemo(
+    () => ["ALL", ...Array.from(new Set(logs.map((l) => l.source).filter(Boolean)))],
+    [logs]
+  );
+
+  // Filterlənmiş loglar
+  const filteredLogs = useMemo(() => {
+    return logs.filter((log) => {
+      if (sourcetypeFilter !== "ALL" && log.sourcetype !== sourcetypeFilter) {
+        return false;
       }
-    };
+      if (sourceFilter !== "ALL" && log.source !== sourceFilter) {
+        return false;
+      }
 
-    fetchContent();
-  }, [selectedLog]);
+      if (!search.trim()) return true;
 
-  // sadə statistika kartları üçün
-  const stats = useMemo(() => {
-    const total = logs.length;
-    const underAttack = logs.filter((l) => l.status === "Under Attack").length;
-    const running = logs.filter((l) => l.status === "Running").length;
-    const suspicious = logs.filter((l) => l.status === "Suspicious").length;
-    return { total, underAttack, running, suspicious };
-  }, [logs]);
+      const haystack = [
+        log._time,
+        log.host,
+        log.source,
+        log.sourcetype,
+        log._raw,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return haystack.includes(search.toLowerCase());
+    });
+  }, [logs, search, sourcetypeFilter, sourceFilter]);
+
+  const formatRawPreview = (log) => {
+    // _raw JSON ola bilər, ola da bilməz – safe şəkildə qısaldırıq
+    try {
+      const parsed = JSON.parse(log._raw);
+      if (parsed.EventID || parsed.EventCode) {
+        return `Event ${parsed.EventID || parsed.EventCode} • ${
+          parsed.LogName || parsed.channel || ""
+        }`;
+      }
+      if (parsed.event_type || parsed.src_path) {
+        return `${parsed.event_type || ""} • ${parsed.src_path || ""}`;
+      }
+      return JSON.stringify(parsed).slice(0, 120) + "...";
+    } catch {
+      return (log._raw || "").slice(0, 120) + "...";
+    }
+  };
+
+  const totalHosts = useMemo(
+    () => new Set(logs.map((l) => l.host).filter(Boolean)).size,
+    [logs]
+  );
 
   return (
     <div className="logs-page">
-      {/* Başlıq + düymə */}
-      <div className="logs-header-row">
+      {/* Header banner */}
+      <div className="logs-hero">
         <div>
-          <h1 className="logs-title">Incident Logs</h1>
-          <p className="logs-subtitle">
-            Hər refresh-də <code>public/logs</code> qovluğundakı .txt loglar oxunur.
+          <div className="logs-hero-badge">Live Splunk Feed</div>
+          <h1 className="logs-hero-title">Splunk Logs</h1>
+          <p className="logs-hero-subtitle">
+            Ransomware emulyasiyası zamanı toplanan event-ləri real zamanlı
+            izləyin, filtrləyin və analiz edin.
           </p>
         </div>
-        <button
-          onClick={() => window.location.reload()}
-          className="logs-refresh-btn"
-        >
-          Refresh Logs
-        </button>
-      </div>
-
-      {/* Üst statistik kartlar */}
-      <div className="logs-stats-grid">
-        <div className="logs-stat-card">
-          <div className="logs-stat-label">Total Logs</div>
-          <div className="logs-stat-value">{stats.total}</div>
-        </div>
-        <div className="logs-stat-card">
-          <div className="logs-stat-label">Under Attack</div>
-          <div className="logs-stat-value">{stats.underAttack}</div>
-        </div>
-        <div className="logs-stat-card">
-          <div className="logs-stat-label">Running</div>
-          <div className="logs-stat-value">{stats.running}</div>
-        </div>
-        <div className="logs-stat-card">
-          <div className="logs-stat-label">Suspicious</div>
-          <div className="logs-stat-value">{stats.suspicious}</div>
+        <div className="logs-hero-metrics">
+          <div className="metric-card">
+            <span className="metric-label">Total logs</span>
+            <span className="metric-value">{logs.length}</span>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">Hosts</span>
+            <span className="metric-value">{totalHosts}</span>
+          </div>
+          <div className="metric-card">
+            <span className="metric-label">Sourcetypes</span>
+            <span className="metric-value">
+              {uniqueSourcetypes.length - 1}
+            </span>
+          </div>
         </div>
       </div>
 
-      {/* Solda – log listi, Sağda – content */}
-      <div className="logs-layout">
-        <div className="logs-left-column">
-          <h2 className="logs-section-title">Available Logs</h2>
-
-          {error && <div className="logs-error">{error}</div>}
-          {loadingList && (
-            <div className="logs-loading">Log siyahısı yüklənir...</div>
-          )}
-
-          {!loadingList && logs.length === 0 && (
-            <div className="logs-empty">
-              Heç bir log tapılmadı. <br />
-              <code>public/logs</code> qovluğuna .txt və <code>index.json</code>{" "}
-              əlavə et.
-            </div>
-          )}
-
-          <div className="logs-list-card">
-            {logs.map((log) => (
-              <button
-                key={log.id}
-                onClick={() => setSelectedLog(log)}
-                className={
-                  "logs-list-item " +
-                  (selectedLog && selectedLog.id === log.id
-                    ? "selected"
-                    : "")
-                }
-              >
-                <div className="logs-list-top">
-                  <span className="logs-filename">{log.file}</span>
-                  <span className={statusClass(log.status)}>{log.status}</span>
-                </div>
-                <div className="logs-list-meta">
-                  <div>
-                    <span className="meta-label">IP:</span>{" "}
-                    {log.endpointIp}
-                  </div>
-                  <div>
-                    <span className="meta-label">Host:</span>{" "}
-                    {log.hostname}
-                  </div>
-                  <div>
-                    <span className="meta-label">OS:</span> {log.os}
-                  </div>
-                  <div className="meta-timestamp">{log.timestamp}</div>
-                </div>
-              </button>
-            ))}
-          </div>
+      {/* Toolbar */}
+      <div className="logs-toolbar">
+        <div className="logs-search-wrapper">
+          <span className="logs-search-icon">🔎</span>
+          <input
+            type="text"
+            placeholder="Search time, host, source, raw..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+          />
         </div>
 
-        {/* Log məzmunu */}
-        <div className="logs-content-card">
-          <div className="logs-content-header">
-            <div>
-              <h2 className="logs-content-title">
-                {selectedLog ? selectedLog.file : "Log seçilməyib"}
-              </h2>
-              {selectedLog && (
-                <p className="logs-content-sub">
-                  {selectedLog.endpointIp} · {selectedLog.hostname} ·{" "}
-                  {selectedLog.os} · {selectedLog.status}
-                </p>
-              )}
-            </div>
+        <div className="logs-filters">
+          <div className="logs-filter">
+            <label>Sourcetype</label>
+            <select
+              value={sourcetypeFilter}
+              onChange={(e) => setSourcetypeFilter(e.target.value)}
+            >
+              {uniqueSourcetypes.map((st) => (
+                <option key={st} value={st}>
+                  {st === "ALL" ? "All" : st}
+                </option>
+              ))}
+            </select>
           </div>
 
-          <div className="logs-content-body">
-            {loadingContent ? (
-              <pre className="logs-content-text logs-loading">
-                Log yüklənir...
-              </pre>
-            ) : (
-              <pre className="logs-content-text">
-                {logContent || "Məzmun yoxdur."}
-              </pre>
-            )}
+          <div className="logs-filter">
+            <label>Source</label>
+            <select
+              value={sourceFilter}
+              onChange={(e) => setSourceFilter(e.target.value)}
+            >
+              {uniqueSources.map((s) => (
+                <option key={s} value={s}>
+                  {s === "ALL" ? "All" : s}
+                </option>
+              ))}
+            </select>
           </div>
         </div>
+      </div>
+
+      {/* Content */}
+      <div className="logs-content-card">
+        {loading && <p className="logs-status">Yüklənir...</p>}
+        {error && (
+          <p className="logs-status logs-status-error">Xəta: {error}</p>
+        )}
+        {!loading && !error && filteredLogs.length === 0 && (
+          <p className="logs-status">Heç bir log tapılmadı.</p>
+        )}
+
+        {!loading && !error && filteredLogs.length > 0 && (
+          <div className="logs-table-wrapper">
+            <table className="logs-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Host</th>
+                  <th>Source</th>
+                  <th>Sourcetype</th>
+                  <th>Raw (preview)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredLogs.map((log, index) => (
+                  <tr key={index}>
+                    <td>{index + 1}</td>
+                    <td>
+                      <span className="logs-time">{log._time}</span>
+                    </td>
+                    <td>
+                      <span className="chip chip-host">{log.host}</span>
+                    </td>
+                    <td>{log.source}</td>
+                    <td>
+                      <span className="chip chip-type">
+                        {log.sourcetype || "—"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="logs-raw-preview">
+                        {formatRawPreview(log)}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );
