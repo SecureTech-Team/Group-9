@@ -2,43 +2,45 @@ import os
 import time
 import random
 import string
+import psutil
 import logging
 import json
-import psutil
 from watchdog.observers import Observer
 from watchdog.events import FileSystemEventHandler
 from datetime import datetime
-from pathlib import Path
 
 # CONFIGURATION
 TARGET_FOLDER = os.path.expanduser("~/Desktop/Projects")  # Projects qovluğunun yolu
-SECRET_FILE_PREFIX = ".hidden_"  # Gizli fayl adı prefixi
 NUM_SECRET_FILES = 10  # Gizli faylların sayı
+SECRET_FILE_PREFIX = ".hidden_"  # Gizli fayl adı prefixi
+BACKUP_ROOT = os.path.expanduser("~/Desktop/Projects_Backups")
 MOD_EVENT_WINDOW = 10  # seconds
+MOD_EVENT_THRESHOLD = 3  # Fayl yazma əməliyyatları sayı
+SECRET_FILES = []
 
-# Custom JSON Formatter for logging
-class JSONFormatter(logging.Formatter):
+# Logging setup for JSON format
+log_dir = r"C:\Users\sanan\Documents\code\logs"
+os.makedirs(log_dir, exist_ok=True)
+log_file = os.path.join(log_dir, "ransomware_detection.json")
+
+class JsonFormatter(logging.Formatter):
     def format(self, record):
-        log_obj = {
-            'timestamp': datetime.utcnow().isoformat(),
-            'level': record.levelname,
-            'message': record.getMessage(),
-            'pid': record.process,
-            'process_name': record.processName
+        log_message = {
+            "timestamp": datetime.utcnow().isoformat(),
+            "level": record.levelname,
+            "message": record.getMessage(),
+            "name": record.name
         }
-        return json.dumps(log_obj)
+        return json.dumps(log_message)
 
-# Logging setup (JSON log format)
-logger = logging.getLogger()
-logger.setLevel(logging.INFO)
+# Set up logging to a file in JSON format
+file_handler = logging.FileHandler(log_file)
+file_handler.setFormatter(JsonFormatter())
 
-log_file_handler = logging.FileHandler('ransomware_detection.json')
-log_file_handler.setFormatter(JSONFormatter())
-logger.addHandler(log_file_handler)
+console_handler = logging.StreamHandler()
+console_handler.setFormatter(JsonFormatter())
 
-console = logging.StreamHandler()
-console.setFormatter(JSONFormatter())
-logger.addHandler(console)
+logging.basicConfig(level=logging.INFO, handlers=[file_handler, console_handler])
 
 class RansomDetectorHandler(FileSystemEventHandler):
     def __init__(self, detector):
@@ -56,34 +58,19 @@ class RansomDetectorHandler(FileSystemEventHandler):
 
     def on_moved(self, event):
         if not event.is_directory:
-            self.detector.register_mod(event.src_path)
+            # Correctly handle moved files
+            self.detector.register_move(event.src_path, event.dest_path)
 
 class RansomDetector:
     def __init__(self, target_folder):
         self.target_folder = os.path.abspath(target_folder)
-        self.suspected = False  # Track if ransomware has been detected
+        self.suspected = False
         self.secret_files = []
         self.create_secret_files()  # Gizli faylları yarat
 
-    def create_secret_files(self):
-        """Gizli faylları yaratmaq"""
-        logger.info(f"Creating {NUM_SECRET_FILES} secret files in {self.target_folder}")
-        for _ in range(NUM_SECRET_FILES):
-            secret_file_name = self.generate_random_name()
-            secret_file_path = os.path.join(self.target_folder, secret_file_name)
-            with open(secret_file_path, "w") as f:
-                f.write(f"Secret data in {secret_file_name}")
-            os.chmod(secret_file_path, 0o444)  # Faylları yalnız oxumaq üçün təyin et
-            self.secret_files.append(secret_file_path)
-            logger.info(f"Created secret file: {secret_file_name}")
-
-    def generate_random_name(self):
-        """Təsadüfi fayl adı yaratmaq"""
-        random_str = ''.join(random.choices(string.ascii_lowercase + string.digits, k=10))
-        return f"{SECRET_FILE_PREFIX}{random_str}.txt"
-
     def start(self):
-        logger.info(f"Starting ransomware detector for: {self.target_folder}")
+        logging.info(f"Starting ransomware detector for: {self.target_folder}")
+        os.makedirs(BACKUP_ROOT, exist_ok=True)
         event_handler = RansomDetectorHandler(self)
         observer = Observer()
         observer.schedule(event_handler, self.target_folder, recursive=True)
@@ -92,57 +79,73 @@ class RansomDetector:
             while True:
                 time.sleep(1)
         except KeyboardInterrupt:
-            logger.info("Stopping detector (KeyboardInterrupt).")
+            logging.info("Stopping detector (KeyboardInterrupt).")
             observer.stop()
         observer.join()
 
+    def create_secret_files(self):
+        """Gizli faylları yaratmaq"""
+        logging.info(f"Creating {NUM_SECRET_FILES} secret files in {self.target_folder}")
+        for _ in range(NUM_SECRET_FILES):
+            secret_file_name = self.generate_random_name()
+            secret_file_path = os.path.join(self.target_folder, secret_file_name)
+            with open(secret_file_path, "w") as f:
+                f.write(f"Secret data: {secret_file_name}\n")
+            os.chmod(secret_file_path, 0o444)  # Faylları oxumaq üçün yalnız açıq et
+            self.secret_files.append(secret_file_path)
+
+    def generate_random_name(self):
+        """Təsadüfi fayl adı yaratmaq"""
+        random_str = ''.join(random.choices(string.ascii_lowercase + string.digits, k=10))
+        return f"{SECRET_FILE_PREFIX}{random_str}.txt"
+
     def register_mod(self, path):
-        logger.debug(f"Detected file change: {path}")
+        logging.debug(f"Detected file change: {path}")
         if self.suspected:
-            logger.info("Ransomware suspected, skipping further checks.")
+            logging.info("Ransomware suspected, skipping further checks.")
             return
 
-        # Convert path to pathlib.Path to access its methods like suffix
-        path = Path(path)
-
         if path in self.secret_files:
-            logger.warning(f"Modification or deletion attempt on secret file: {path}")
+            logging.warning(f"Modification attempt on secret file: {path}")
             self.on_suspected(path)
+
+    def register_move(self, src_path, dest_path):
+        """Handle file moves"""
+        logging.debug(f"Detected file move: {src_path} -> {dest_path}")
+        if self.suspected:
+            logging.info("Ransomware suspected, skipping further checks.")
+            return
+
+        if src_path in self.secret_files:
+            logging.warning(f"Move attempt on secret file: {src_path}")
+            self.on_suspected(src_path)
+        if dest_path in self.secret_files:
+            logging.warning(f"Move attempt on secret file: {dest_path}")
+            self.on_suspected(dest_path)
 
     def on_suspected(self, path):
         if self.suspected:
-            logger.info("Already detected ransomware activity, ignoring further triggers.")
+            logging.info("Already detected ransomware activity, ignoring further triggers.")
             return
 
         self.suspected = True
-        logger.error(f"Ransomware suspicion triggered for: {path}")
+        logging.error(f"Ransomware suspicion triggered for: {path}")
 
-        # Fayl yazan və ya silən prosesləri tap və dayandır
+        # Kill processes writing to these files
         self.kill_suspicious_processes(path)
 
     def kill_suspicious_processes(self, path):
-        """Fayl yazan və ya silən prosesləri tapmaq və dayandırmaq"""
-        logger.info(f"Checking processes that are modifying or deleting: {path}")
+        """Find and terminate processes writing to a file"""
+        logging.info(f"Checking processes that are writing to: {path}")
         for proc in psutil.process_iter(['pid', 'name']):
             try:
                 for file in proc.open_files():
-                    if file.path == str(path):
-                        logger.info(f"Found process {proc.name()} ({proc.pid}) modifying/deleting {file.path}, terminating...")
-                        proc.terminate()  # Immediately terminate the suspicious process
-                        # Log the process termination
-                        self.log_suspicious_process(proc)
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-
-    def log_suspicious_process(self, proc):
-        """Şübhəli prosesi JSON formatında loga yazmaq"""
-        process_info = {
-            'pid': proc.pid,
-            'name': proc.name(),
-            'timestamp': datetime.utcnow().isoformat()
-        }
-        log_entry = json.dumps(process_info, indent=4)
-        logger.info(log_entry)
+                    if file.path == path:
+                        logging.info(f"Found process {proc.name()} ({proc.pid}) writing to {file.path}, terminating...")
+                        proc.terminate()  # Terminate the process
+                        logging.info(f"Terminated process {proc.name()} with PID {proc.pid} that was writing to {path}")
+            except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess) as e:
+                logging.debug(f"Failed to access process {proc.pid}: {str(e)}")
 
 if __name__ == "__main__":
     if not os.path.isdir(TARGET_FOLDER):
