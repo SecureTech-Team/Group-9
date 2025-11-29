@@ -44,7 +44,11 @@
   font-weight: 600;
   color: #111827;
 }
-
+.sim-left{
+      display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
 .sim-card-text {
   font-size: 13px;
   color: #4b5563;
