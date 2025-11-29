@@ -1,4 +1,4 @@
-/* Ümumi page layout */
+/* ==== Page layout ==== */
 .logs-page {
   padding: 24px 32px;
   color: #e5e7eb;
@@ -6,7 +6,7 @@
     "Segoe UI", sans-serif;
 }
 
-/* Hero / üst hissə */
+/* ==== Hero / top section ==== */
 .logs-hero {
   display: flex;
   justify-content: space-between;
@@ -54,7 +54,7 @@
   font-size: 14px;
 }
 
-/* Metric kartlar */
+/* ==== Metric cards ==== */
 .logs-hero-metrics {
   display: flex;
   flex-wrap: wrap;
@@ -85,7 +85,7 @@
   font-weight: 700;
 }
 
-/* Toolbar (search + filters) */
+/* ==== Toolbar (search + filters) ==== */
 .logs-toolbar {
   margin-top: 20px;
   display: flex;
@@ -95,6 +95,7 @@
   align-items: center;
 }
 
+/* Search */
 .logs-search-wrapper {
   flex: 1 1 260px;
   position: relative;
@@ -131,10 +132,12 @@
   opacity: 0.7;
 }
 
+/* Filter group */
 .logs-filters {
   display: flex;
   gap: 12px;
   flex-wrap: wrap;
+  align-items: flex-end;
 }
 
 .logs-filter {
@@ -148,7 +151,11 @@
   color: #9ca3af;
 }
 
-.logs-filter select {
+/* Common style for selects + time inputs in filters */
+.logs-filter select,
+.logs-filter input[type="date"],
+.logs-filter input[type="time"],
+.logs-filter input[type="datetime-local"] {
   min-width: 150px;
   padding: 7px 10px;
   border-radius: 999px;
@@ -157,14 +164,59 @@
   color: #e5e7eb;
   font-size: 13px;
   outline: none;
+  appearance: none;
 }
 
-.logs-filter select:focus {
+.logs-filter select:focus,
+.logs-filter input[type="date"]:focus,
+.logs-filter input[type="time"]:focus,
+.logs-filter input[type="datetime-local"]:focus {
   border-color: #8b5cf6;
   box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.5);
 }
 
-/* Table card */
+/* Time-range filter: put the two inputs closer together */
+.logs-filter-time {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.logs-filter-time label {
+  margin-right: 4px;
+}
+
+/* Auto-refresh select & refresh button */
+.logs-autorefresh-select {
+  min-width: 170px;
+}
+
+.logs-refresh-btn {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, #6366f1, #a855f7);
+  color: #f9fafb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 25px rgba(88, 28, 135, 0.6);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+}
+
+.logs-refresh-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.05);
+  box-shadow: 0 14px 30px rgba(88, 28, 135, 0.7);
+}
+
+.logs-refresh-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 8px 18px rgba(88, 28, 135, 0.6);
+}
+
+/* ==== Table card ==== */
 .logs-content-card {
   margin-top: 18px;
   padding: 16px 18px;
@@ -184,7 +236,7 @@
   color: #fecaca;
 }
 
-/* Table */
+/* ==== Table ==== */
 .logs-table-wrapper {
   margin-top: 4px;
   max-height: 65vh;
@@ -238,7 +290,7 @@
   width: 40px;
 }
 
-/* Time + raw preview */
+/* ==== Time + raw preview ==== */
 .logs-time {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, "Liberation Mono", "Courier New", monospace;
@@ -257,7 +309,7 @@
   color: #e5e7eb;
 }
 
-/* Chips */
+/* ==== Chips ==== */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -279,7 +331,7 @@
   color: #c4b5fd;
 }
 
-/* Kiçik ekranlar */
+/* ==== Small screens ==== */
 @media (max-width: 900px) {
   .logs-page {
     padding: 16px;

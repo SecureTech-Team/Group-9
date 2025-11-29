@@ -49,6 +49,7 @@
 
 /* Başlıq */
 .section-title {
+  margin-top: 50px;
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 14px;

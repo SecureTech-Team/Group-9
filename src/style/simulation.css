@@ -48,6 +48,7 @@
   padding: 16px 18px;
   box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(8px);
+  margin-bottom: 1rem;
 }
 
 .sim-card-title {
@@ -79,6 +80,7 @@
   font-weight: 500;
   cursor: pointer;
   text-align: left;
+  margin-right: 1rem;
   transition: background 0.15s ease, border-color 0.15s ease,
     transform 0.08s ease, box-shadow 0.15s ease;
 }
@@ -224,4 +226,98 @@
   .sim-layout {
     grid-template-columns: 1fr;
   }
+}
+
+/* Backup panel */
+.backup-card {
+  margin-top: 24px;
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: radial-gradient(circle at top left, #0b1220 0, #020617 60%);
+  border: 1px solid #1f2937;
+  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.8);
+  color: #e5e7eb;
+  margin-bottom: 1rem;
+}
+
+.backup-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.backup-card-header h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.backup-card-header p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #9ca3af;
+}
+
+.backup-close-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #4b5563;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.backup-close-btn:hover {
+  border-color: #f97316;
+  color: #fed7aa;
+}
+
+.backup-status {
+  font-size: 13px;
+  color: #9ca3af;
+  padding: 6px 0;
+}
+
+.backup-status-error {
+  color: #fecaca;
+}
+
+.backup-table-wrapper {
+  margin-top: 8px;
+  max-height: 260px;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid #111827;
+}
+
+.backup-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.backup-table th,
+.backup-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid #111827;
+  text-align: left;
+}
+
+.backup-table th {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9ca3af;
+  background: #020617;
+}
+
+.backup-table tbody tr:nth-child(even) {
+  background: rgba(15, 23, 42, 0.8);
+}
+
+.backup-table tbody tr:nth-child(odd) {
+  background: rgba(15, 23, 42, 0.95);
 }

@@ -1,127 +1,102 @@
 // src/pages/Logs.js
-import React, { useEffect, useState, useMemo } from "react";
+
+import React, { useEffect, useState, useCallback } from "react";
 import "../style/logs.css";
 
-const Logs = () => {
+// backend URL (özündə necədirsə onu yaz)
+const API_BASE = "http://192.168.110.178:5000";
+
+export default function Logs() {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState("");
 
-  const [search, setSearch] = useState("");
-  const [sourcetypeFilter, setSourcetypeFilter] = useState("ALL");
-  const [sourceFilter, setSourceFilter] = useState("ALL");
+  const [searchText, setSearchText] = useState("");
+  const [selectedSourcetype, setSelectedSourcetype] = useState("All");
+  const [selectedSource, setSelectedSource] = useState("All");
+
+  const [fromTime, setFromTime] = useState("");
+  const [toTime, setToTime] = useState("");
+
+  const [refreshInterval, setRefreshInterval] = useState(0); // ms
+
+  const fetchLogs = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const params = new URLSearchParams();
+
+      if (searchText.trim() !== "") {
+        params.append("search", searchText.trim());
+      }
+
+      if (selectedSourcetype !== "All") {
+        params.append("sourcetype", selectedSourcetype);
+      }
+
+      if (selectedSource !== "All") {
+        params.append("source", selectedSource);
+      }
+
+      if (fromTime) {
+        params.append("from", new Date(fromTime).toISOString());
+      }
+      if (toTime) {
+        params.append("to", new Date(toTime).toISOString());
+      }
+
+      const res = await fetch(`${API_BASE}/api/logs?${params.toString()}`);
+      if (!res.ok) throw new Error("API error");
+
+      const data = await res.json();
+      setLogs(data);
+    } catch (e) {
+      console.error(e);
+      setError("Failed to load logs from backend.");
+    } finally {
+      setLoading(false);
+    }
+  }, [searchText, selectedSourcetype, selectedSource, fromTime, toTime]);
 
   useEffect(() => {
-    const fetchLogs = async () => {
-      try {
-        setLoading(true);
-        setError(null);
-
-        const res = await fetch("http://192.168.110.178:5000/api/logs");
-        if (!res.ok) {
-          throw new Error("Backenddən cavab gəlmədi: " + res.status);
-        }
-
-        const data = await res.json();
-        setLogs(data || []);
-      } catch (err) {
-        console.error("LOG FETCH ERROR:", err);
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchLogs();
-  }, []);
+  }, [fetchLogs]);
 
-  // ===== Unikal sourcetype-lar =====
-  const uniqueSourcetypes = useMemo(() => {
-    const vals = Array.from(
-      new Set(logs.map((l) => l.sourcetype).filter(Boolean))
-    );
-    vals.sort((a, b) => a.localeCompare(b)); // A-dan Z-yə
-    return ["ALL", ...vals];
-  }, [logs]);
+  // auto-refresh (Wazuh / Splunk style)
+  useEffect(() => {
+    if (!refreshInterval) return;
+    const id = setInterval(fetchLogs, refreshInterval);
+    return () => clearInterval(id);
+  }, [refreshInterval, fetchLogs]);
 
-  // ===== Unikal source-lar =====
-  const uniqueSources = useMemo(() => {
-    const vals = Array.from(
-      new Set(logs.map((l) => l.source).filter(Boolean))
-    );
-    vals.sort((a, b) => a.localeCompare(b));
-    return ["ALL", ...vals];
-  }, [logs]);
+  // stats
+  const totalLogs = logs.length;
+  const totalHosts = new Set(logs.map((l) => l.host)).size;
+  const totalSourcetypes = new Set(logs.map((l) => l.sourcetype)).size;
 
-  // ===== Filterlənmiş loglar =====
-  const filteredLogs = useMemo(() => {
-    return logs.filter((log) => {
-      if (sourcetypeFilter !== "ALL" && log.sourcetype !== sourcetypeFilter) {
-        return false;
-      }
-      if (sourceFilter !== "ALL" && log.source !== sourceFilter) {
-        return false;
-      }
-
-      if (!search.trim()) return true;
-
-      const haystack = [
-        log._time,
-        log.host,
-        log.source,
-        log.sourcetype,
-        log._raw,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-
-      return haystack.includes(search.toLowerCase());
-    });
-  }, [logs, search, sourcetypeFilter, sourceFilter]);
-
-  // Raw preview helper
-  const formatRawPreview = (log) => {
-    try {
-      const parsed = JSON.parse(log._raw);
-
-      if (parsed.EventID || parsed.EventCode) {
-        return `Event ${parsed.EventID || parsed.EventCode} • ${
-          parsed.LogName || parsed.channel || ""
-        }`;
-      }
-
-      if (parsed.event_type || parsed.src_path) {
-        return `${parsed.event_type || ""} • ${parsed.src_path || ""}`;
-      }
-
-      return JSON.stringify(parsed).slice(0, 120) + "...";
-    } catch {
-      return (log._raw || "").slice(0, 120) + "...";
-    }
-  };
-
-  const totalHosts = useMemo(
-    () => new Set(logs.map((l) => l.host).filter(Boolean)).size,
-    [logs]
-  );
+  const sourcetypeOptions = ["All", ...Array.from(new Set(logs.map((l) => l.sourcetype)))];
+  const sourceOptions = ["All", ...Array.from(new Set(logs.map((l) => l.source)))];
 
   return (
     <div className="logs-page">
-      {/* Header banner */}
+      {/* ========== HERO ========== */}
       <div className="logs-hero">
         <div>
-          <div className="logs-hero-badge">Live Splunk Feed</div>
+          <div className="logs-hero-badge">
+            LIVE SPLUNK FEED
+          </div>
           <h1 className="logs-hero-title">Splunk Logs</h1>
           <p className="logs-hero-subtitle">
-            Ransomware emulyasiyası zamanı toplanan event-ləri real zamanlı
-            izləyin, filtrləyin və analiz edin.
+            Monitor and analyze events collected during ransomware simulations and live
+            activity in real time.
           </p>
         </div>
+
         <div className="logs-hero-metrics">
           <div className="metric-card">
-            <span className="metric-label">Total logs</span>
-            <span className="metric-value">{logs.length}</span>
+            <span className="metric-label">Total Logs</span>
+            <span className="metric-value">{totalLogs}</span>
           </div>
           <div className="metric-card">
             <span className="metric-label">Hosts</span>
@@ -129,111 +104,163 @@ const Logs = () => {
           </div>
           <div className="metric-card">
             <span className="metric-label">Sourcetypes</span>
-            <span className="metric-value">
-              {uniqueSourcetypes.length - 1}
-            </span>
+            <span className="metric-value">{totalSourcetypes}</span>
           </div>
         </div>
       </div>
 
-      {/* Toolbar */}
+      {/* ========== TOOLBAR ========== */}
       <div className="logs-toolbar">
+        {/* Search */}
         <div className="logs-search-wrapper">
-          <span className="logs-search-icon">🔎</span>
+          <span className="logs-search-icon">🔍</span>
           <input
             type="text"
-            placeholder="Search time, host, source, raw..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by time, host, source, raw..."
+            value={searchText}
+            onChange={(e) => setSearchText(e.target.value)}
           />
         </div>
 
+        {/* Filters (right side) */}
         <div className="logs-filters">
+          {/* Sourcetype */}
           <div className="logs-filter">
             <label>Sourcetype</label>
             <select
-              value={sourcetypeFilter}
-              onChange={(e) => setSourcetypeFilter(e.target.value)}
+              value={selectedSourcetype}
+              onChange={(e) => setSelectedSourcetype(e.target.value)}
             >
-              {uniqueSourcetypes.map((st) => (
+              {sourcetypeOptions.map((st) => (
                 <option key={st} value={st}>
-                  {st === "ALL" ? "All" : st}
+                  {st}
                 </option>
               ))}
             </select>
           </div>
 
+          {/* Source */}
           <div className="logs-filter">
             <label>Source</label>
             <select
-              value={sourceFilter}
-              onChange={(e) => setSourceFilter(e.target.value)}
+              value={selectedSource}
+              onChange={(e) => setSelectedSource(e.target.value)}
             >
-              {uniqueSources.map((s) => (
-                <option key={s} value={s}>
-                  {s === "ALL" ? "All" : s}
+              {sourceOptions.map((src) => (
+                <option key={src} value={src}>
+                  {src}
                 </option>
               ))}
             </select>
           </div>
+
+          {/* Time range (FROM / TO) */}
+          <div className="logs-filter">
+            <label>Time range</label>
+            <div className="logs-filter-time">
+              <input
+                type="datetime-local"
+                value={fromTime}
+                onChange={(e) => setFromTime(e.target.value)}
+              />
+              <span style={{ color: "#9ca3af", fontSize: 12 }}>–</span>
+              <input
+                type="datetime-local"
+                value={toTime}
+                onChange={(e) => setToTime(e.target.value)}
+              />
+            </div>
+          </div>
+
+          {/* Auto refresh */}
+          <div className="logs-filter">
+            <label>Auto refresh</label>
+            <select
+              className="logs-autorefresh-select"
+              value={refreshInterval}
+              onChange={(e) => setRefreshInterval(Number(e.target.value))}
+            >
+              <option value={0}>No auto-refresh</option>
+              <option value={5000}>Every 5 seconds</option>
+              <option value={10000}>Every 10 seconds</option>
+              <option value={30000}>Every 30 seconds</option>
+              <option value={60000}>Every 1 minute</option>
+            </select>
+          </div>
+
+          {/* Manual refresh button */}
+          <button className="logs-refresh-btn" onClick={fetchLogs}>
+            Refresh
+          </button>
         </div>
       </div>
 
-      {/* Content */}
+      {/* ========== TABLE CARD ========== */}
       <div className="logs-content-card">
-        {loading && <p className="logs-status">Yüklənir...</p>}
+        <div className={`logs-status ${error ? "logs-status-error" : ""}`}>
+          {error
+            ? error
+            : loading
+            ? "Loading logs…"
+            : `Showing ${totalLogs.toLocaleString()} event(s).`}
+        </div>
 
-        {error && (
-          <p className="logs-status logs-status-error">Xəta: {error}</p>
-        )}
+        <div className="logs-table-wrapper">
+          <table className="logs-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Time</th>
+                <th>Host</th>
+                <th>Source</th>
+                <th>Sourcetype</th>
+                <th>Raw (Preview)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {logs.map((log, idx) => (
+                <tr key={log.id || idx}>
+                  <td>{idx + 1}</td>
 
-        {!loading && !error && filteredLogs.length === 0 && (
-          <p className="logs-status">Heç bir log tapılmadı.</p>
-        )}
+                  <td>
+                    <span className="logs-time">
+                      {log.time ? new Date(log.time).toLocaleString() : "-"}
+                    </span>
+                  </td>
 
-        {!loading && !error && filteredLogs.length > 0 && (
-          <div className="logs-table-wrapper">
-            <table className="logs-table">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Time</th>
-                  <th>Host</th>
-                  <th>Source</th>
-                  <th>Sourcetype</th>
-                  <th>Raw (preview)</th>
+                  <td>
+                    <span className="chip chip-host">{log.host}</span>
+                  </td>
+
+                  <td>{log.source}</td>
+
+                  <td>
+                    <span className="chip chip-type">{log.sourcetype}</span>
+                  </td>
+
+                  <td>
+                    {log.raw ? (
+                      <span className="logs-raw-preview" title={log.raw}>
+                        {log.raw}
+                      </span>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {filteredLogs.map((log, index) => (
-                  <tr key={index}>
-                    <td>{index + 1}</td>
-                    <td>
-                      <span className="logs-time">{log._time}</span>
-                    </td>
-                    <td>
-                      <span className="chip chip-host">{log.host}</span>
-                    </td>
-                    <td>{log.source}</td>
-                    <td>
-                      <span className="chip chip-type">
-                        {log.sourcetype || "—"}
-                      </span>
-                    </td>
-                    <td>
-                      <span className="logs-raw-preview">
-                        {formatRawPreview(log)}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              ))}
+
+              {!loading && logs.length === 0 && (
+                <tr>
+                  <td colSpan={6} style={{ textAlign: "center", padding: "16px" }}>
+                    No logs found for the selected filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );
-};
-
-export default Logs;
+}

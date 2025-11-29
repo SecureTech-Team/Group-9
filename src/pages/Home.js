@@ -1,7 +1,10 @@
+// src/pages/Home.js
+
 import React from "react";
 import DashboardCards from "../components/DashboardCards";
 import EndpointTable from "../components/EndpointTable";
 import AlertsList from "../components/AlertsList";
+import OverviewCharts from "../components/OverviewCharts";
 import "../style/dashboard.css";
 
 const endpointsData = [
@@ -13,8 +16,6 @@ const endpointsData = [
     agent: "Online",
     lastSeen: "2025-11-28 20:00",
   },
-
-  
   {
     ip: "192.168.1.11",
     hostname: "WIN-HOST-02",
@@ -61,6 +62,9 @@ const Home = () => {
   return (
     <div>
       <DashboardCards />
+
+      {/* NEW: charts built from live Splunk logs */}
+      <OverviewCharts />
 
       <div className="section-title">Recent Activity</div>
 

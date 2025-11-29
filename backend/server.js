@@ -14,12 +14,13 @@ const SPLUNK_HOST = "https://192.168.110.180:8089";
 const SPLUNK_USER = "admin";
 const SPLUNK_PASS = "securetech";
 
-// self-signed sertifikat üçün
+// Ransom index adın fərqlidirsə, burda dəyiş
+const RANSOM_INDEX = "ransom";
+
 const httpsAgent = new https.Agent({
   rejectUnauthorized: false,
 });
 
-// Splunk üçün hazır axios instance
 const splunk = axios.create({
   baseURL: SPLUNK_HOST,
   auth: {
@@ -32,92 +33,75 @@ const splunk = axios.create({
   },
 });
 
-// ====== API ROUTE: /api/logs ======
+// ====== /api/logs ======
 app.get("/api/logs", async (req, res) => {
   try {
-    // Burada istəyə uyğun query yaza bilərsən.
-    // Hal-hazırda: host = splunk olan bütün eventlərdən son 300 dənəsini gətirir.
-// server.js içində
-const searchQuery = `
-  search host="splunk" (
-    (source="events_pro_diff.ndjson" sourcetype="ransom")
-    OR
-    (source= * sourcetype= *)
-  )
-  | sort - _time
-  | head 500
-`;
+    const { sourcetype, source, search, from, to } = req.query;
 
+    // Bütün indexlər + ransomware index
+    let searchQuery = `search (index=* OR index=${RANSOM_INDEX})`;
+
+    if (sourcetype && sourcetype !== "All") {
+      searchQuery += ` sourcetype="${sourcetype}"`;
+    }
+
+    if (source && source !== "All") {
+      searchQuery += ` source="${source}"`;
+    }
+
+    if (search && search.trim() !== "") {
+      searchQuery += ` ${search}`;
+    }
+
+    // Nəticə sahələri
+    searchQuery +=
+      ' | table _time host source sourcetype _raw | sort - _time | head 50000';
 
     const params = new URLSearchParams();
     params.append("search", searchQuery);
     params.append("output_mode", "json");
 
-    // 1) SEARCH JOB
-    const jobResp = await splunk.post(
-      "/services/search/jobs",
-      params.toString()
-    );
-
-    console.log("JOB RAW RESP:", jobResp.data);
-
-    const jobData =
-      typeof jobResp.data === "string"
-        ? JSON.parse(jobResp.data)
-        : jobResp.data;
-
-    const sid = jobData.sid;
-    if (!sid) {
-      console.error("SID tapılmadı:", jobData);
-      return res
-        .status(500)
-        .json({ error: "SID not returned from Splunk", raw: jobData });
+    // Time range (frontend-dən ISO gəlir)
+    if (from) {
+      params.append("earliest_time", from); // məsələn 2025-11-29T10:00:00Z
+    }
+    if (to) {
+      params.append("latest_time", to); // məsələn 2025-11-29T12:00:00Z
     }
 
-    console.log("GOT SID:", sid);
-
-    // Nəticə hazır olsun deyə bir az gözləyirik
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-
-    // 2) SEARCH NƏTİCƏLƏRİ
-    const resultResp = await splunk.get(
-      `/services/search/jobs/${encodeURIComponent(
-        sid
-      )}/results?output_mode=json&count=300`
+    const response = await splunk.post(
+      "/services/search/jobs/export",
+      params,
+      { responseType: "text" }
     );
 
-    console.log("RESULT RAW RESP:", resultResp.data);
+    const text = (response.data || "").trim();
+    if (!text) return res.json([]);
 
-    if (
-      resultResp.data === undefined ||
-      (typeof resultResp.data === "string" &&
-        resultResp.data.trim().length === 0)
-    ) {
-      console.warn("Empty results body from Splunk");
-      return res.json([]);
-    }
+    const rawResults = text.split("\n").map((line) => JSON.parse(line).result);
 
-    const resultData =
-      typeof resultResp.data === "string"
-        ? JSON.parse(resultResp.data)
-        : resultResp.data;
+    // DİQQƏT: raw = item._raw
+    const logs = rawResults.map((item, idx) => ({
+      id: idx + 1,
+      time: item._time,
+      host: item.host,
+      source: item.source,
+      sourcetype: item.sourcetype,
+      raw: item._raw,
+    }));
 
-    const results = resultData.results || [];
-
-    // Frontend üçün sadə JSON massiv
-    return res.json(results);
+    res.json(logs);
   } catch (err) {
-    if (err.response) {
-      console.error("SPLUNK STATUS:", err.response.status);
-      console.error("SPLUNK DATA:", err.response.data);
-    } else {
-      console.error("SPLUNK ERROR:", err.message);
-    }
-    return res.status(500).send("Splunk API error");
+    console.error("Splunk API Error:", err?.response?.data || err.message);
+    res.status(500).json({ error: "Splunk query failed" });
   }
 });
 
-// ====== SERVERİ İŞƏ SALIRIQ ======
-app.listen(5000, () => {
-  console.log("Backend API is running on http://localhost:5000");
+app.get("/", (req, res) => {
+  res.send("Splunk proxy server is running");
+});
+
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => {
+  console.log(`Server is running on port ${PORT}`);
 });
