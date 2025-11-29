@@ -35,18 +35,25 @@ const Logs = () => {
     fetchLogs();
   }, []);
 
-  // Unikal source & sourcetype-lar
-  const uniqueSourcetypes = useMemo(
-    () => ["ALL", ...Array.from(new Set(logs.map((l) => l.sourcetype).filter(Boolean)))],
-    [logs]
-  );
+  // ===== Unikal sourcetype-lar =====
+  const uniqueSourcetypes = useMemo(() => {
+    const vals = Array.from(
+      new Set(logs.map((l) => l.sourcetype).filter(Boolean))
+    );
+    vals.sort((a, b) => a.localeCompare(b)); // A-dan Z-yə
+    return ["ALL", ...vals];
+  }, [logs]);
 
-  const uniqueSources = useMemo(
-    () => ["ALL", ...Array.from(new Set(logs.map((l) => l.source).filter(Boolean)))],
-    [logs]
-  );
+  // ===== Unikal source-lar =====
+  const uniqueSources = useMemo(() => {
+    const vals = Array.from(
+      new Set(logs.map((l) => l.source).filter(Boolean))
+    );
+    vals.sort((a, b) => a.localeCompare(b));
+    return ["ALL", ...vals];
+  }, [logs]);
 
-  // Filterlənmiş loglar
+  // ===== Filterlənmiş loglar =====
   const filteredLogs = useMemo(() => {
     return logs.filter((log) => {
       if (sourcetypeFilter !== "ALL" && log.sourcetype !== sourcetypeFilter) {
@@ -73,18 +80,21 @@ const Logs = () => {
     });
   }, [logs, search, sourcetypeFilter, sourceFilter]);
 
+  // Raw preview helper
   const formatRawPreview = (log) => {
-    // _raw JSON ola bilər, ola da bilməz – safe şəkildə qısaldırıq
     try {
       const parsed = JSON.parse(log._raw);
+
       if (parsed.EventID || parsed.EventCode) {
         return `Event ${parsed.EventID || parsed.EventCode} • ${
           parsed.LogName || parsed.channel || ""
         }`;
       }
+
       if (parsed.event_type || parsed.src_path) {
         return `${parsed.event_type || ""} • ${parsed.src_path || ""}`;
       }
+
       return JSON.stringify(parsed).slice(0, 120) + "...";
     } catch {
       return (log._raw || "").slice(0, 120) + "...";
@@ -172,9 +182,11 @@ const Logs = () => {
       {/* Content */}
       <div className="logs-content-card">
         {loading && <p className="logs-status">Yüklənir...</p>}
+
         {error && (
           <p className="logs-status logs-status-error">Xəta: {error}</p>
         )}
+
         {!loading && !error && filteredLogs.length === 0 && (
           <p className="logs-status">Heç bir log tapılmadı.</p>
         )}

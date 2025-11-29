@@ -35,17 +35,25 @@ const splunk = axios.create({
 // ====== API ROUTE: /api/logs ======
 app.get("/api/logs", async (req, res) => {
   try {
-    // BU QUERY Splunk UI-də istifadə etdiyinlə EYNİDİR:
-    // source="dns.log.gz" host="splunk" sourcetype="dns"
-    const searchQuery =
-      'search source=* | head 50';
+    // Burada istəyə uyğun query yaza bilərsən.
+    // Hal-hazırda: host = splunk olan bütün eventlərdən son 300 dənəsini gətirir.
+// server.js içində
+const searchQuery = `
+  search host="splunk" (
+    (source="events_pro_diff.ndjson" sourcetype="ransom")
+    OR
+    (source= * sourcetype= *)
+  )
+  | sort - _time
+  | head 500
+`;
 
-    // Curl-da -d ilə göndərdiyimizin eynisi
+
     const params = new URLSearchParams();
     params.append("search", searchQuery);
     params.append("output_mode", "json");
 
-    // 1) SEARCH JOB YARADIRIQ
+    // 1) SEARCH JOB
     const jobResp = await splunk.post(
       "/services/search/jobs",
       params.toString()
@@ -68,19 +76,18 @@ app.get("/api/logs", async (req, res) => {
 
     console.log("GOT SID:", sid);
 
-    // Nəticə hazır olsun deyə 1 saniyə gözləyirik
+    // Nəticə hazır olsun deyə bir az gözləyirik
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
-    // 2) SEARCH NƏTİCƏLƏRİNİ OXUYURUQ
+    // 2) SEARCH NƏTİCƏLƏRİ
     const resultResp = await splunk.get(
       `/services/search/jobs/${encodeURIComponent(
         sid
-      )}/results?output_mode=json&count=50`
+      )}/results?output_mode=json&count=300`
     );
 
     console.log("RESULT RAW RESP:", resultResp.data);
 
-    // Boş body gəlibsə
     if (
       resultResp.data === undefined ||
       (typeof resultResp.data === "string" &&
@@ -97,7 +104,7 @@ app.get("/api/logs", async (req, res) => {
 
     const results = resultData.results || [];
 
-    // Frontend üçün sadə JSON massiv qaytarırıq
+    // Frontend üçün sadə JSON massiv
     return res.json(results);
   } catch (err) {
     if (err.response) {
