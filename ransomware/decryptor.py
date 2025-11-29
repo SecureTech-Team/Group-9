@@ -17,6 +17,8 @@ if len(sys.argv) != 3:
 TARGET_FOLDER = pathlib.Path(sys.argv[1])
 PASSWORD = sys.argv[2]
 
+
+
 if not TARGET_FOLDER.exists():
     print(f"[!] Folder not found: {TARGET_FOLDER}")
     sys.exit(1)
