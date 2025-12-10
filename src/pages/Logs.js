@@ -1,10 +1,10 @@
 // src/pages/Logs.js
 
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import "../style/logs.css";
 
 // backend URL (özündə necədirsə onu yaz)
-const API_BASE = "http://192.168.110.178:5000";
+const API_BASE = "http://192.168.30.85:5000";
 
 export default function Logs() {
   const [logs, setLogs] = useState([]);
@@ -20,10 +20,60 @@ export default function Logs() {
 
   const [refreshInterval, setRefreshInterval] = useState(0); // ms
 
+  // RAW pop-up üçün state
+  const [selectedRaw, setSelectedRaw] = useState("");
+  const [isRawModalOpen, setIsRawModalOpen] = useState(false);
+
+  // datetime-local input refs (calendar açmaq üçün)
+  const fromInputRef = useRef(null);
+  const toInputRef = useRef(null);
+
+  const openRawModal = (raw) => {
+    if (!raw) return;
+    setSelectedRaw(raw);
+    setIsRawModalOpen(true);
+  };
+
+  const closeRawModal = () => {
+    setIsRawModalOpen(false);
+    setSelectedRaw("");
+  };
+
+  const openFromPicker = () => {
+    if (!fromInputRef.current) return;
+    if (fromInputRef.current.showPicker) {
+      fromInputRef.current.showPicker();
+    } else {
+      fromInputRef.current.focus();
+    }
+  };
+
+  const openToPicker = () => {
+    if (!toInputRef.current) return;
+    if (toInputRef.current.showPicker) {
+      toInputRef.current.showPicker();
+    } else {
+      toInputRef.current.focus();
+    }
+  };
+
   const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
       setError("");
+
+      // === Time range validation ===
+      if (fromTime && toTime) {
+        const fromDate = new Date(fromTime);
+        const toDate = new Date(toTime);
+
+        if (fromDate > toDate) {
+          setError("Invalid time range: 'From' is after 'To'.");
+          setLoading(false);
+          setLogs([]);
+          return;
+        }
+      }
 
       const params = new URLSearchParams();
 
@@ -54,6 +104,8 @@ export default function Logs() {
     } catch (e) {
       console.error(e);
       setError("Failed to load logs from backend.");
+      // error olanda köhnə datanı da təmizləyək
+      setLogs([]);
     } finally {
       setLoading(false);
     }
@@ -75,15 +127,12 @@ export default function Logs() {
   const totalHosts = new Set(logs.map((l) => l.host)).size;
   const totalSourcetypes = new Set(logs.map((l) => l.sourcetype)).size;
 
-  // ====== BURDA DƏYİŞİKLİK VAR ======
   // Həmişə görünməli olan sourcetype-lar (ransom da daxil)
   const builtInTypes = ["ransom"];
 
   const sourcetypeOptions = [
     "All",
-    ...Array.from(
-      new Set([...builtInTypes, ...logs.map((l) => l.sourcetype)])
-    ),
+    ...Array.from(new Set([...builtInTypes, ...logs.map((l) => l.sourcetype)])),
   ];
 
   const sourceOptions = [
@@ -167,19 +216,47 @@ export default function Logs() {
 
           {/* Time range (FROM / TO) */}
           <div className="logs-filter">
-            <label>Time range</label>
+            <label></label>
             <div className="logs-filter-time">
-              <input
-                type="datetime-local"
-                value={fromTime}
-                onChange={(e) => setFromTime(e.target.value)}
-              />
-              <span style={{ color: "#9ca3af", fontSize: 12 }}>–</span>
-              <input
-                type="datetime-local"
-                value={toTime}
-                onChange={(e) => setToTime(e.target.value)}
-              />
+              <div className="logs-filter-time-field">
+                <span className="logs-filter-time-label">From</span>
+                <div className="logs-datetime-wrapper">
+                  <input
+                    ref={fromInputRef}
+                    type="datetime-local"
+                    value={fromTime}
+                    onChange={(e) => setFromTime(e.target.value)}
+                    className="logs-datetime-input"
+                  />
+                  <button
+                    type="button"
+                    className="logs-datetime-icon"
+                    onClick={openFromPicker}
+                  >
+                    📅
+                  </button>
+                </div>
+              </div>
+              <div className="logs-filter-time-separator">–</div>
+              <div className="logs-filter-time-field">
+                <span className="logs-filter-time-label">To</span>
+                <div className="logs-datetime-wrapper">
+                  <input
+                    ref={toInputRef}
+                    type="datetime-local"
+                    value={toTime}
+                    onChange={(e) => setToTime(e.target.value)}
+                    className="logs-datetime-input"
+                  />
+                  <button
+                    type="button"
+                    className="logs-datetime-icon"
+                    onClick={openToPicker}
+                  >
+                    📅
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -208,6 +285,7 @@ export default function Logs() {
 
       {/* ========== TABLE CARD ========== */}
       <div className="logs-content-card">
+        {/* Status */}
         <div className={`logs-status ${error ? "logs-status-error" : ""}`}>
           {error
             ? error
@@ -216,65 +294,104 @@ export default function Logs() {
             : `Showing ${totalLogs.toLocaleString()} event(s).`}
         </div>
 
-        <div className="logs-table-wrapper">
-          <table className="logs-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Time</th>
-                <th>Host</th>
-                <th>Source</th>
-                <th>Sourcetype</th>
-                <th>Raw (Preview)</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logs.map((log, idx) => (
-                <tr key={log.id || idx}>
-                  <td>{idx + 1}</td>
-
-                  <td>
-                    <span className="logs-time">
-                      {log.time ? new Date(log.time).toLocaleString() : "-"}
-                    </span>
-                  </td>
-
-                  <td>
-                    <span className="chip chip-host">{log.host}</span>
-                  </td>
-
-                  <td>{log.source}</td>
-
-                  <td>
-                    <span className="chip chip-type">{log.sourcetype}</span>
-                  </td>
-
-                  <td>
-                    {log.raw ? (
-                      <span className="logs-raw-preview" title={log.raw}>
-                        {log.raw}
-                      </span>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
-              ))}
-
-              {!loading && logs.length === 0 && (
+        {/* Error varsa cədvəli göstərmirik */}
+        {error ? (
+          <div
+            style={{
+              padding: "20px",
+              fontSize: "14px",
+              color: "#fca5a5",
+            }}
+          >
+            No data available due to backend error.
+          </div>
+        ) : (
+          <div className="logs-table-wrapper">
+            <table className="logs-table">
+              <thead>
                 <tr>
-                  <td
-                    colSpan={6}
-                    style={{ textAlign: "center", padding: "16px" }}
-                  >
-                    No logs found for the selected filters.
-                  </td>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Host</th>
+                  <th>Source</th>
+                  <th>Sourcetype</th>
+                  <th>Raw (Preview)</th>
                 </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {logs.map((log, idx) => (
+                  <tr key={log.id || idx}>
+                    <td>{idx + 1}</td>
+
+                    <td>
+                      <span className="logs-time">
+                        {log.time ? new Date(log.time).toLocaleString() : "-"}
+                      </span>
+                    </td>
+
+                    <td>
+                      <span className="chip chip-host">{log.host}</span>
+                    </td>
+
+                    <td>{log.source}</td>
+
+                    <td>
+                      <span className="chip chip-type">{log.sourcetype}</span>
+                    </td>
+
+                    <td>
+                      {log.raw ? (
+                        <button
+                          type="button"
+                          className="logs-raw-preview"
+                          title="Click to view full log"
+                          onClick={() => openRawModal(log.raw)}
+                        >
+                          {log.raw}
+                        </button>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                ))}
+
+                {!loading && logs.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{ textAlign: "center", padding: "16px" }}
+                    >
+                      No logs found for the selected filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
+
+      {/* RAW MODAL */}
+      {isRawModalOpen && (
+        <div className="logs-modal-backdrop" onClick={closeRawModal}>
+          <div className="logs-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="logs-modal-header">
+              <h3>Log raw data</h3>
+              <button
+                type="button"
+                className="logs-modal-close"
+                onClick={closeRawModal}
+              >
+                ×
+              </button>
+            </div>
+            <div className="logs-modal-body">
+              <pre>{selectedRaw}</pre>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

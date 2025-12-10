@@ -13,7 +13,9 @@ app.use(cors());
 app.use(express.json()); // JSON body üçün
 
 // ====== SPLUNK KONFİQURASİYASI ======
-const SPLUNK_HOST = "https://192.168.110.180:8089";
+const SPLUNK_HOST = "https://192.168.30.181:8089";
+
+
 const SPLUNK_USER = "admin";
 const SPLUNK_PASS = "securetech";
 

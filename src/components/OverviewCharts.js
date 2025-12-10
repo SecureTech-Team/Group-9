@@ -14,7 +14,7 @@ import {
 import "../style/dashboard.css";
 
 // Backend URL
-const API_BASE = "http://192.168.110.178:5000";
+const API_BASE = "http://192.168.30.85:5000";
 
 const OverviewCharts = () => {
   const [logs, setLogs] = useState([]);
@@ -27,19 +27,13 @@ const OverviewCharts = () => {
         setLoading(true);
         setError("");
 
-        const now = new Date();
-        const from = new Date(now.getTime() - 24 * 60 * 60 * 1000); // last 24h
-
-        const params = new URLSearchParams();
-        params.append("from", from.toISOString());
-        params.append("to", now.toISOString());
-
-        const res = await fetch(`${API_BASE}/api/logs?${params.toString()}`);
+        // VAxt filterini göndərmirik – sadəcə bütün logları çəkirik
+        const res = await fetch(`${API_BASE}/api/logs`);
         if (!res.ok) throw new Error("API error");
         const data = await res.json();
         setLogs(data);
       } catch (e) {
-        console.error(e);
+        console.error("[Charts] Failed to load logs:", e);
         setError("Failed to load log data for charts.");
       } finally {
         setLoading(false);
@@ -88,10 +82,9 @@ const OverviewCharts = () => {
 
   return (
     <div className="charts-section">
-      {/* <div className="section-title">AI-ready SIEM view</div> */}
       <p className="charts-subtitle">
-        These charts are built from live Splunk logs (last 24 hours) and provide
-        an AI-friendly overview for anomaly detection and ransomware activity.
+        These charts are built from live Splunk logs and provide an AI-friendly
+        overview for anomaly detection and ransomware activity.
       </p>
 
       {loading && <div className="charts-status">Loading charts…</div>}
@@ -103,10 +96,10 @@ const OverviewCharts = () => {
         <div className="charts-grid">
           {/* Events by sourcetype */}
           <div className="chart-card">
-            <div className="chart-title">Events by sourcetype (last 24h)</div>
+            <div className="chart-title">Events by sourcetype</div>
             {eventsBySourcetype.length === 0 ? (
               <div className="charts-status">
-                No events in the selected range.
+                No events available to display.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
@@ -152,10 +145,10 @@ const OverviewCharts = () => {
 
           {/* Events over time */}
           <div className="chart-card">
-            <div className="chart-title">Event volume over time (last 24h)</div>
+            <div className="chart-title">Event volume over time</div>
             {eventsOverTime.length === 0 ? (
               <div className="charts-status">
-                No events in the selected range.
+                No events available to display.
               </div>
             ) : (
               <ResponsiveContainer width="100%" height={260}>
