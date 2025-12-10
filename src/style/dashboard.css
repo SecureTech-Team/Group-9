@@ -39,64 +39,64 @@
 /* ========== ENDPOINT TABLE ========================= */
 
 .endpoint-card {
-  background: radial-gradient(circle at top left, #0b1120 0%, #020617 70%);
-  border-radius: 18px;
-  padding: 16px 18px;
-  border: 1px solid rgba(148, 163, 184, 0.18);
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
-  backdrop-filter: blur(8px);
+  padding: 20px;
+  background: #0e1125;
+  border-radius: 12px;
+  margin-top: 20px;
 }
 
 .endpoint-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 13px;
-  color: #e5e7eb;
-}
-
-.endpoint-table thead {
-  background: #020617;
 }
 
 .endpoint-table th,
 .endpoint-table td {
-  padding: 8px 10px;
+  padding: 10px 12px;
   text-align: left;
-  border-bottom: 1px solid #111827;
+  color: #e4e4e4;
 }
 
-.endpoint-table th {
-  font-weight: 600;
-  color: #9ca3af;
+.endpoint-table thead th {
+  font-size: 13px;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
+  opacity: 0.7;
 }
 
 .endpoint-table tbody tr:nth-child(even) {
-  background: rgba(15, 23, 42, 0.9);
+  background: rgba(255, 255, 255, 0.03);
 }
 
-.endpoint-table tbody tr:nth-child(odd) {
-  background: rgba(15, 23, 42, 0.8);
+.status-badge {
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  color: white;
 }
 
-.endpoint-table tbody tr:hover {
-  background: #111827;
+.status-badge.running {
+  background: #00c853;
 }
 
-.mono {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
-    Consolas, "Liberation Mono", "Courier New", monospace;
+.status-badge.attack {
+  background: #d32f2f;
 }
 
-.small {
-  font-size: 11px;
+.status-badge.suspicious {
+  background: #ffeb3b;
+  color: #000;
 }
 
-.muted {
-  color: #9ca3af;
+.status-badge.offline {
+  background: #616161;
 }
 
+.small-text {
+  font-size: 12px;
+  opacity: 0.7;
+}
 
 
 /* ========== STATUS BADGES ========================= */

@@ -1,0 +1,10 @@
+{
+  "DESKTOP-O150KFM": {
+    "ip": "192.168.75.157",
+    "hostname": "DESKTOP-O150KFM",
+    "os": "Windows 10",
+    "agent": "py-agent",
+    "lastSeen": "2025-12-10T07:15:30.342Z",
+    "rawStatus": "Running"
+  }
+}

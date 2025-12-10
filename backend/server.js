@@ -5,9 +5,12 @@ const axios = require("axios");
 const https = require("https");
 const cors = require("cors");
 const { URLSearchParams } = require("url");
+const fs = require("fs");
+const path = require("path");
 
 const app = express();
 app.use(cors());
+app.use(express.json()); // JSON body üçün
 
 // ====== SPLUNK KONFİQURASİYASI ======
 const SPLUNK_HOST = "https://192.168.110.180:8089";
@@ -33,7 +36,105 @@ const splunk = axios.create({
   },
 });
 
-// ====== /api/logs ======
+// ====== IN-MEMORY ENDPOINT STORE (Recent Activity üçün) ======
+const ENDPOINTS_FILE = path.join(__dirname, "endpoints.json");
+let endpoints = {};
+
+// Server açılarkən fayldan yüklə
+try {
+  if (fs.existsSync(ENDPOINTS_FILE)) {
+    const raw = fs.readFileSync(ENDPOINTS_FILE, "utf8");
+    endpoints = JSON.parse(raw);
+    console.log("Loaded endpoints from file:", Object.keys(endpoints).length);
+  }
+} catch (e) {
+  console.error("Failed to load endpoints.json:", e.message);
+  endpoints = {};
+}
+
+// Fayla yazmaq üçün helper
+const saveEndpointsToFile = () => {
+  try {
+    fs.writeFile(
+      ENDPOINTS_FILE,
+      JSON.stringify(endpoints, null, 2),
+      (err) => {
+        if (err) {
+          console.error("Failed to save endpoints.json:", err.message);
+        }
+      }
+    );
+  } catch (e) {
+    console.error("Error scheduling endpoints save:", e.message);
+  }
+};
+
+// Agent heartbeat – hostlarda işləyən agent buraya POST edəcək
+app.post("/api/endpoint/heartbeat", (req, res) => {
+  const { ip, hostname, os, status, agent } = req.body || {};
+
+  if (!hostname) {
+    return res.status(400).json({ error: "hostname required" });
+  }
+
+  const now = new Date().toISOString();
+
+  console.log(">> HEARTBEAT:", { ip, hostname, os, status, agent, at: now });
+
+  endpoints[hostname] = {
+    ip: ip || "unknown",
+    hostname,
+    os: os || "Unknown OS",
+    agent: agent || "unknown-agent",
+    lastSeen: now,
+    rawStatus: status || "Running",
+  };
+
+  // diskə yaz
+  saveEndpointsToFile();
+
+  return res.json({ ok: true });
+});
+
+// Frontend üçün – bütün endpointləri qaytar
+app.get("/api/endpoints", (req, res) => {
+  const now = Date.now();
+  const OFFLINE_THRESHOLD = 30; // saniyə
+
+  const list = Object.values(endpoints)
+    .map((ep) => {
+      const diffSec =
+        (now - new Date(ep.lastSeen).getTime()) / 1000;
+
+      let status = "Running";
+
+      // Agentdən 30 saniyədən çox heartbeat gəlməyibsə → Offline
+      if (diffSec > OFFLINE_THRESHOLD) {
+        status = "Offline";
+      } else if (ep.rawStatus) {
+        // Əks halda agent nə göndəribsə o olsun (default: Running)
+        status = ep.rawStatus;
+      }
+
+      return {
+        ip: ep.ip,
+        hostname: ep.hostname,
+        os: ep.os,
+        agent: ep.agent,
+        lastSeen: ep.lastSeen, // frontend Baki vaxtına çevirir
+        status,
+      };
+    })
+    .sort(
+      (a, b) =>
+        new Date(b.lastSeen).getTime() -
+        new Date(a.lastSeen).getTime()
+    );
+
+  res.json(list);
+});
+
+// ====== /api/logs (Splunk) ======
 app.get("/api/logs", async (req, res) => {
   try {
     const { sourcetype, source, search, from, to } = req.query;
@@ -63,10 +164,10 @@ app.get("/api/logs", async (req, res) => {
 
     // Time range (frontend-dən ISO gəlir)
     if (from) {
-      params.append("earliest_time", from); // məsələn 2025-11-29T10:00:00Z
+      params.append("earliest_time", from);
     }
     if (to) {
-      params.append("latest_time", to); // məsələn 2025-11-29T12:00:00Z
+      params.append("latest_time", to);
     }
 
     const response = await splunk.post(
@@ -78,9 +179,10 @@ app.get("/api/logs", async (req, res) => {
     const text = (response.data || "").trim();
     if (!text) return res.json([]);
 
-    const rawResults = text.split("\n").map((line) => JSON.parse(line).result);
+    const rawResults = text
+      .split("\n")
+      .map((line) => JSON.parse(line).result);
 
-    // DİQQƏT: raw = item._raw
     const logs = rawResults.map((item, idx) => ({
       id: idx + 1,
       time: item._time,
