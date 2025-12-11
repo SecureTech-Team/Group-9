@@ -1,62 +1,179 @@
-/* GLOBAL LAYOUT */
+/* ===========================
+   THEME VARIABLES — DEFAULT DARK MODE
+   =========================== */
+
+:root {
+  /* Dark Theme Palette */
+  --bg-body: #020617;
+  --bg-gradient: radial-gradient(circle at top, #0b1120, #020617 70%);
+  --bg-surface: #020617;
+  --bg-elevated: #0b1120;
+
+  --text-main: #e5e7eb;
+  --text-muted: #9ca3af;
+
+  --border-subtle: #1f2937;
+
+  --accent: #38bdf8; /* Cyan neon */
+  --accent-soft: rgba(56, 189, 248, 0.12);
+}
+
+/* ===========================
+   LIGHT MODE OVERRIDE (PASTEL BLUE)
+   =========================== */
+
+/* ============================================================
+   SOC LIGHT THEME — Professional Incident Response Palette
+   ============================================================ */
+
+:root[data-theme="light"] {
+  --bg-body: #f5f7fa; /* enterprise grey-white */
+  --bg-gradient: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+
+  --bg-surface: #ffffff; /* cards */
+  --bg-elevated: #ffffff;
+
+  --text-main: #1e293b;  /* slate-800 */
+  --text-muted: #475569; /* slate-600 */
+
+  --border-subtle: #d0d5dd; /* very clean border */
+
+  --accent: #3b82f6; /* blue-500 */
+  --accent-soft: rgba(59, 130, 246, 0.12);
+}
+
+/* NAVBAR */
+:root[data-theme="light"] .navbar {
+  background: rgba(255, 255, 255, 0.8);
+  border-bottom: 1px solid var(--border-subtle);
+  backdrop-filter: blur(10px);
+}
+
+:root[data-theme="light"] .navbar-title-block h1,
+:root[data-theme="light"] .navbar-title-block p {
+  color: var(--text-main);
+}
+
+/* SIDEBAR */
+:root[data-theme="light"] .sidebar {
+  background: #f1f5f9;
+  color: var(--text-main);
+  border-right: 1px solid var(--border-subtle);
+}
+
+:root[data-theme="light"] .sidebar-link {
+  color: #334155;
+}
+
+:root[data-theme="light"] .sidebar-link.active {
+  background: rgba(59, 130, 246, 0.15);
+  border-left-color: #3b82f6;
+}
+
+/* CARDS */
+:root[data-theme="light"] .stat-card,
+:root[data-theme="light"] .chart-card,
+:root[data-theme="light"] .alerts-card,
+:root[data-theme="light"] .endpoint-card,
+:root[data-theme="light"] .sim-card,
+:root[data-theme="light"] .backup-card {
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+/* TABLE ROWS */
+:root[data-theme="light"] .logs-table tbody tr:nth-child(odd),
+:root[data-theme="light"] .backup-table tbody tr:nth-child(odd) {
+  background: #f1f5f9;
+}
+
+:root[data-theme="light"] .logs-table tbody tr:nth-child(even),
+:root[data-theme="light"] .backup-table tbody tr:nth-child(even) {
+  background: #ffffff;
+}
+
+/* TEXT */
+:root[data-theme="light"] th,
+:root[data-theme="light"] td {
+  color: var(--text-main);
+}
+
+/* SEVERITY PILLS (SOC STANDARD COLORS) */
+:root[data-theme="light"] .severity-pill.critical {
+  background: rgba(220, 38, 38, 0.15);
+  color: #b91c1c;
+}
+
+:root[data-theme="light"] .severity-pill.high {
+  background: rgba(234, 88, 12, 0.15);
+  color: #c2410c;
+}
+
+:root[data-theme="light"] .severity-pill.medium {
+  background: rgba(234, 179, 8, 0.15);
+  color: #b45309;
+}
+
+:root[data-theme="light"] .severity-pill.low {
+  background: rgba(5, 150, 105, 0.15);
+  color: #047857;
+}
+
+/* ===========================
+   GLOBAL LAYOUT
+   =========================== */
+
 .app {
   display: flex;
   height: 100vh;
   overflow: hidden;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
 
-  /* 🔥 DARK MODE BACKGROUND (gradient) */
-  background: linear-gradient(
-    135deg,
-    #020617 0%,
-    #0b1220 40%,
-    #111827 100%
-  ) !important;
-
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg-gradient);
+  color: var(--text-main);
 }
 
-/* Sidebar açıq */
+/* Sidebar open / closed states */
 .sidebar-open .app-main {
   width: calc(100% - 230px);
 }
 
-/* Sidebar bağlı */
 .sidebar-closed .app-main {
   width: 100%;
 }
 
-/* Sağ panel (navbar + content) */
 .app-main {
   display: flex;
   flex-direction: column;
   height: 100vh;
   transition: width 0.25s ease;
-
-  /* 🔥 Buranı da dark edirik */
-  background: transparent !important;
+  background: transparent;
 }
 
-/* Kontent (scrollable area) */
 .app-content {
   flex: 1;
   padding: 18px 26px;
   overflow-y: auto;
-  
-  /* 🔥 Content fonu da transparent olsun */
-  background: transparent !important;
-  color: #e5e7eb;
+
+  background: transparent;
+  color: var(--text-main);
 }
 
-/* Başlıq */
+/* Section title */
 .section-title {
   margin-top: 50px;
   font-size: 20px;
   font-weight: 600;
   margin-bottom: 14px;
-  color: #e5e7eb; /* 🔥 Dark-a uyğun text rəngi */
+  color: var(--text-main);
 }
 
-/* 🔥 CYBER-SOC SCROLLBAR */
+/* ===========================
+   CYBER SCROLLBAR
+   =========================== */
+
 ::-webkit-scrollbar {
   width: 10px;
 }

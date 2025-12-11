@@ -6,7 +6,7 @@ export default function SecurityAssistantWidget({
   onSend,
   messages,
   attachedLog,
-  onClear,        // ⭐ yeni prop
+  onClear, // new prop
 }) {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
@@ -36,16 +36,16 @@ export default function SecurityAssistantWidget({
         <div className="sa-header">
           <div>
             <div className="sa-title">Ransomware SOC Assistant</div>
-            <div className="sa-subtitle">Sual ver, log analiz et</div>
+            <div className="sa-subtitle">Ask questions, analyze logs</div>
           </div>
 
-          {/* ⭐ Header sağında “Təmizlə” düyməsi */}
+          {/* Clear messages button */}
           <button
             type="button"
             className="sa-clear-btn"
             onClick={handleClear}
           >
-            Təmizlə
+            Clear
           </button>
         </div>
 
@@ -66,18 +66,18 @@ export default function SecurityAssistantWidget({
               {m.content}
             </div>
           ))}
-          {loading && <div className="sa-msg sa-msg-ai">Düşünürəm...</div>}
+          {loading && <div className="sa-msg sa-msg-ai">Thinking...</div>}
         </div>
 
         <div className="sa-input-row">
           <textarea
             rows={2}
-            placeholder="Məs: 'Bu alert nə dərəcədə risklidir?'"
+            placeholder="Example: 'How risky is this alert?'"
             value={input}
             onChange={(e) => setInput(e.target.value)}
           />
           <button onClick={handleSend} disabled={loading}>
-            Göndər
+            Send
           </button>
         </div>
       </div>

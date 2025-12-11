@@ -234,31 +234,37 @@ export default function Logs() {
   ];
 
   // ⭐ LOG / ALERT-i AI-yə attach edən helper
-  const attachToAI = (entry, scope) => {
-    if (!entry) return;
+// ⭐ LOG / ALERT-i AI-yə attach edən helper
+const attachToAI = (entry, scope) => {
+  if (!entry) return;
 
-    let parsed = null;
-    if (entry.raw) {
-      try {
-        parsed = JSON.parse(entry.raw);
-      } catch (e) {
-        parsed = null; // raw JSON deyilsə problem deyil
-      }
+  let parsed = null;
+  if (entry.raw) {
+    try {
+      parsed = JSON.parse(entry.raw);
+    } catch (e) {
+      parsed = null; // raw JSON deyilsə problem deyil
     }
+  }
 
-    setAttachedLog({
-      scope, // "log" və ya "alert"
-      time: entry.time,
-      host: entry.host,
-      source: entry.source,
-      sourcetype: entry.sourcetype,
-      raw: entry.raw,
-      parsed,
-    });
+  // 1) AI kontekstinə log/alert-i yaz
+  setAttachedLog({
+    scope, // "log" və ya "alert"
+    time: entry.time,
+    host: entry.host,
+    source: entry.source,
+    sourcetype: entry.sourcetype,
+    raw: entry.raw,
+    parsed,
+  });
 
-    // Burda auto message də göndərə bilərdik, amma hazırda user özü sual yazır
-    // sendMessage("Bu event-i analiz et və risk/müddafiə addımlarını izah et.");
-  };
+  // 2) SOC AI panelini avtomatik aç
+  const toggle = document.getElementById("sa-toggle");
+  if (toggle) {
+    toggle.checked = true;
+  }
+};
+
 
   return (
     <div className="logs-page">

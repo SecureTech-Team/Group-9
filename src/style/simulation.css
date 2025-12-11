@@ -1,4 +1,4 @@
-/* ===== SIMULATION & RESTORE — DARK NEON THEME ===== */
+/* ===== SIMULATION & RESTORE — THEME AWARE ===== */
 
 .sim-page {
   display: flex;
@@ -16,13 +16,13 @@
 .sim-title {
   font-size: 22px;
   font-weight: 600;
-  color: #e5e7eb;
+  color: var(--text-main);
   margin: 0;
 }
 
 .sim-subtitle {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin-top: 4px;
 }
 
@@ -42,25 +42,26 @@
 /* ===== BASE CARD ===== */
 
 .sim-card {
-  background: radial-gradient(circle at top left, #0b1120 0%, #020617 70%);
+  background: var(--bg-elevated);
   border-radius: 18px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid var(--border-subtle);
   padding: 16px 18px;
-  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 20px 45px rgba(0, 0, 0, 0.45);
   backdrop-filter: blur(8px);
   margin-bottom: 1rem;
+  color: var(--text-main);
 }
 
 .sim-card-title {
   margin: 0 0 10px;
   font-size: 15px;
   font-weight: 600;
-  color: #e5e7eb;
+  color: var(--text-main);
 }
 
 .sim-card-text {
   font-size: 13px;
-  color: #cbd5f5;
+  color: var(--text-muted);
 }
 
 /* ===== BUTTONS ===== */
@@ -85,7 +86,7 @@
     transform 0.08s ease, box-shadow 0.15s ease;
 }
 
-/* Primary – “Encrypt Test Folder” (qırmızı neon) */
+/* Primary – Encrypt Test Folder */
 .sim-btn.primary {
   background: linear-gradient(90deg, #ef4444, #b91c1c);
   color: #fef2f2;
@@ -97,22 +98,22 @@
   background: linear-gradient(90deg, #dc2626, #991b1b);
 }
 
-/* Secondary – tünd düymələr */
+/* Secondary */
 .sim-btn.secondary {
-  background: radial-gradient(circle at top left, #020617 0%, #020617 70%);
-  color: #e5e7eb;
-  border-color: rgba(148, 163, 184, 0.5);
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border-color: var(--border-subtle);
 }
 
 .sim-btn.secondary:hover {
-  background: #020617;
+  background: var(--accent-soft);
 }
 
-/* Ghost – açıq kontur düymə */
+/* Ghost */
 .sim-btn.ghost {
   background: transparent;
-  color: #e5e7eb;
-  border-color: rgba(148, 163, 184, 0.5);
+  color: var(--text-main);
+  border-color: var(--border-subtle);
 }
 
 .sim-btn.ghost:hover {
@@ -125,18 +126,18 @@
 
 .sim-note {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
   margin-top: 8px;
 }
 
-/* ===== SUMMARY LIST (Last Simulation Summary) ===== */
+/* ===== SUMMARY LIST ===== */
 
 .sim-summary-list {
   list-style: none;
   padding: 0;
   margin: 0;
   font-size: 13px;
-  color: #e5e7eb;
+  color: var(--text-main);
 }
 
 .sim-summary-list li {
@@ -153,13 +154,13 @@
 
 .sim-summary-list .label {
   font-weight: 600;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .sim-summary-list .value {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
     "Liberation Mono", "Courier New", monospace;
-  color: #e5e7eb;
+  color: var(--text-main);
 }
 
 .sim-summary-list .value.accent {
@@ -170,7 +171,7 @@
   color: #4ade80;
 }
 
-/* ===== TIMELINE (Incident Timeline) ===== */
+/* ===== TIMELINE ===== */
 
 .sim-timeline-card {
   max-height: 480px;
@@ -189,7 +190,6 @@
   padding: 10px 0 10px 16px;
 }
 
-/* Neon timeline dots */
 .sim-timeline li::before {
   content: "";
   position: absolute;
@@ -205,7 +205,7 @@
 
 .sim-timeline .time {
   font-size: 11px;
-  color: #9ca3af;
+  color: var(--text-muted);
   display: inline-block;
   margin-bottom: 2px;
 }
@@ -213,12 +213,12 @@
 .sim-timeline .event-title {
   font-size: 13px;
   font-weight: 600;
-  color: #e5e7eb;
+  color: var(--text-main);
 }
 
 .sim-timeline .event-text {
   font-size: 12px;
-  color: #cbd5f5;
+  color: var(--text-muted);
 }
 
 /* Responsive */
@@ -233,10 +233,10 @@
   margin-top: 24px;
   padding: 16px 20px;
   border-radius: 16px;
-  background: radial-gradient(circle at top left, #0b1220 0, #020617 60%);
-  border: 1px solid #1f2937;
-  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.8);
-  color: #e5e7eb;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.6);
+  color: var(--text-main);
   margin-bottom: 1rem;
 }
 
@@ -257,27 +257,27 @@
 .backup-card-header p {
   margin: 2px 0 0;
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-muted);
 }
 
 .backup-close-btn {
   padding: 6px 12px;
   border-radius: 999px;
-  border: 1px solid #4b5563;
-  background: #020617;
-  color: #e5e7eb;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-main);
   font-size: 12px;
   cursor: pointer;
 }
 
 .backup-close-btn:hover {
   border-color: #f97316;
-  color: #fed7aa;
+  color: #f97316;
 }
 
 .backup-status {
   font-size: 13px;
-  color: #9ca3af;
+  color: var(--text-muted);
   padding: 6px 0;
 }
 
@@ -290,7 +290,7 @@
   max-height: 260px;
   overflow: auto;
   border-radius: 10px;
-  border: 1px solid #111827;
+  border: 1px solid var(--border-subtle);
 }
 
 .backup-table {
@@ -302,7 +302,7 @@
 .backup-table th,
 .backup-table td {
   padding: 8px 10px;
-  border-bottom: 1px solid #111827;
+  border-bottom: 1px solid var(--border-subtle);
   text-align: left;
 }
 
@@ -310,14 +310,14 @@
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #9ca3af;
-  background: #020617;
+  color: var(--text-muted);
+  background: var(--bg-surface);
 }
 
 .backup-table tbody tr:nth-child(even) {
-  background: rgba(15, 23, 42, 0.8);
+  background: rgba(148, 163, 184, 0.05);
 }
 
 .backup-table tbody tr:nth-child(odd) {
-  background: rgba(15, 23, 42, 0.95);
+  background: transparent;
 }
