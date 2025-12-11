@@ -1,3 +1,4 @@
+// src/App.js
 import React, { useState } from "react";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 
@@ -9,7 +10,7 @@ import Logs from "./pages/Logs";
 import Endpoints from "./pages/Endpoints";
 import Simulation from "./pages/Simulation";
 
-/* ✅ Playbooks Page import */
+/* ✅ PLAYBOOK PAGE IMPORT */
 import PlaybookPage from "./pages/Pb";
 
 import "./App.css";
@@ -20,9 +21,10 @@ function App() {
   return (
     <Router>
       <div className={`app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
+        {/* LEFT SIDEBAR */}
         <Sidebar isOpen={sidebarOpen} />
 
-        {/* Sağ tərəf */}
+        {/* RIGHT CONTENT */}
         <div className="app-main">
           <Navbar
             sidebarOpen={sidebarOpen}
@@ -36,7 +38,7 @@ function App() {
               <Route path="/endpoints" element={<Endpoints />} />
               <Route path="/simulation" element={<Simulation />} />
 
-              {/* ✅ YENİ PLAYBOOKS ROUTE */}
+              {/* ✅ NEW PLAYBOOKS ROUTE */}
               <Route path="/playbooks" element={<PlaybookPage />} />
             </Routes>
           </main>

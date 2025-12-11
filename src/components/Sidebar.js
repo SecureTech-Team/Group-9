@@ -1,3 +1,4 @@
+// src/components/Sidebar.js
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import "../style/sidebar.css";
@@ -43,7 +44,7 @@ const Sidebar = ({ isOpen }) => {
           Simulation &amp; Restore
         </Link>
 
-        {/* ✅ NEW PLAYBOOKS BUTTON */}
+        {/* ✅ PLAYBOOKS BUTTON ADDED */}
         <Link
           to="/playbooks"
           className={
