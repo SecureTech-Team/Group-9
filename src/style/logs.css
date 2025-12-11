@@ -97,7 +97,8 @@
 
 /* Search */
 .logs-search-wrapper {
-  flex: 1 1 260px;
+  flex: 0 0 360px;        /* yığcam search */
+  max-width: 360px;
   position: relative;
 }
 
@@ -108,7 +109,7 @@
   border: 1px solid #374151;
   background: #020617;
   color: #e5e7eb;
-  font-size: 14px;
+  font-size: 13px;
   outline: none;
   transition: border 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
 }
@@ -151,7 +152,7 @@
   color: #9ca3af;
 }
 
-/* Common style for selects + time inputs in filters */
+/* Common style for selects + time inputs */
 .logs-filter select,
 .logs-filter input[type="date"],
 .logs-filter input[type="time"],
@@ -175,7 +176,7 @@
   box-shadow: 0 0 0 1px rgba(139, 92, 246, 0.5);
 }
 
-/* Time-range filter: put the two inputs closer together */
+/* Time-range filter: inputs yan-yana */
 .logs-filter-time {
   display: flex;
   flex-direction: row;
@@ -183,7 +184,6 @@
   gap: 8px;
 }
 
-/* əlavə field-lər üçün */
 .logs-filter-time-field {
   display: flex;
   flex-direction: column;
@@ -230,6 +230,82 @@
   box-shadow: 0 8px 18px rgba(88, 28, 135, 0.6);
 }
 
+/* ==== DateTime input + calendar icon ==== */
+.logs-datetime-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.logs-datetime-input {
+  min-width: 150px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid #374151;
+  background: #020617;
+  color: #e5e7eb;
+  font-size: 13px;
+  outline: none;
+  appearance: none;
+}
+
+.logs-datetime-icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 14px;
+  opacity: 0.7;
+  padding: 0;
+}
+
+.logs-datetime-icon:hover {
+  opacity: 1;
+}
+
+/* ==== Section labels ==== */
+.logs-section-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #9ca3af;
+  margin-bottom: 4px;
+}
+
+/* Header for Alerts card: label + time range sağda */
+.logs-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-bottom: 4px;
+}
+
+/* Alerts time range blok */
+.logs-alerts-time-range {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.logs-alerts-time-caption {
+  font-size: 11px;
+  color: #9ca3af;
+}
+
+.logs-alerts-time-inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Alerts time range input-ları bir az geniş olsun */
+.logs-alerts-time-range .logs-datetime-input {
+  min-width: 190px;
+}
+
 /* ==== Table card ==== */
 .logs-content-card {
   margin-top: 18px;
@@ -250,15 +326,24 @@
   color: #fecaca;
 }
 
-/* ==== Table ==== */
+/* Table wrappers */
 .logs-table-wrapper {
   margin-top: 4px;
-  max-height: 65vh;          /* sabit hündürlük + daxildə scroll */
-  overflow: auto;
   border-radius: 12px;
   border: 1px solid #111827;
 }
 
+.logs-table-wrapper-main {
+  max-height: 65vh;
+  overflow: auto;
+}
+
+.logs-table-wrapper-alerts {
+  max-height: none;
+  overflow: auto;
+}
+
+/* ==== Table ==== */
 .logs-table {
   width: 100%;
   border-collapse: collapse;
@@ -311,7 +396,7 @@
   font-size: 12px;
 }
 
-/* ARTiq clickable button variantı */
+/* clickable raw button */
 .logs-raw-preview {
   display: inline-block;
   max-width: 520px;
@@ -322,7 +407,6 @@
     Consolas, "Liberation Mono", "Courier New", monospace;
   font-size: 12px;
   color: #e5e7eb;
-
   background: transparent;
   border: none;
   padding: 0;
@@ -435,58 +519,30 @@
   }
 
   .logs-toolbar {
-    flex-direction: column;
-    align-items: stretch;
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
   }
 
   .logs-filters {
     justify-content: space-between;
   }
-}
-/* Time-range wrapper + icon */
-.logs-filter-time-field {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
 
-.logs-filter-time-label {
-  font-size: 11px;
-  color: #9ca3af;
-}
+  .logs-section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 
-.logs-filter-time-separator {
-  color: #9ca3af;
-  font-size: 12px;
-  padding-top: 16px;
+  .logs-alerts-time-range {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
 }
-
-.logs-datetime-wrapper {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-/* input-un sağında ikon üçün yer açırıq */
-.logs-datetime-input {
-  width: 100%;
-  padding-right: 32px;
-}
-
-/* calendar icon button */
-.logs-datetime-icon {
-  position: absolute;
-  right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-size: 14px;
-  opacity: 0.7;
-  padding: 0;
-}
-
-.logs-datetime-icon:hover {
-  opacity: 1;
+.logs-table-wrapper-alerts {
+  max-height: 65vh;   /* All logs ilə eyni hündürlük */
+  overflow: auto;     /* daxildə scroll */
 }

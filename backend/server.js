@@ -14,18 +14,22 @@ app.use(express.json()); // JSON body üçün
 
 // ====== SPLUNK KONFİQURASİYASI ======
 const SPLUNK_HOST = "https://192.168.30.181:8089";
-
-
 const SPLUNK_USER = "admin";
 const SPLUNK_PASS = "securetech";
 
 // Ransom index adın fərqlidirsə, burda dəyiş
 const RANSOM_INDEX = "ransom";
 
+// Splunk Alerts bölməsində yaratdığın saved search-in adı
+// (UI-də Title: alert → burada da "alert")
+const ALERT_SAVEDSEARCH = "alert";
+
+// self-signed sertifikat üçün
 const httpsAgent = new https.Agent({
   rejectUnauthorized: false,
 });
 
+// Splunk üçün hazır axios instance
 const splunk = axios.create({
   baseURL: SPLUNK_HOST,
   auth: {
@@ -71,7 +75,7 @@ const saveEndpointsToFile = () => {
   }
 };
 
-// Agent heartbeat – hostlarda işləyən agent buraya POST edəcək
+// ====== ENDPOINT HEARTBEAT ======
 app.post("/api/endpoint/heartbeat", (req, res) => {
   const { ip, hostname, os, status, agent } = req.body || {};
 
@@ -105,8 +109,7 @@ app.get("/api/endpoints", (req, res) => {
 
   const list = Object.values(endpoints)
     .map((ep) => {
-      const diffSec =
-        (now - new Date(ep.lastSeen).getTime()) / 1000;
+      const diffSec = (now - new Date(ep.lastSeen).getTime()) / 1000;
 
       let status = "Running";
 
@@ -129,14 +132,13 @@ app.get("/api/endpoints", (req, res) => {
     })
     .sort(
       (a, b) =>
-        new Date(b.lastSeen).getTime() -
-        new Date(a.lastSeen).getTime()
+        new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
     );
 
   res.json(list);
 });
 
-// ====== /api/logs (Splunk) ======
+// ====== /api/logs (Splunk – All logs) ======
 app.get("/api/logs", async (req, res) => {
   try {
     const { sourcetype, source, search, from, to } = req.query;
@@ -183,6 +185,7 @@ app.get("/api/logs", async (req, res) => {
 
     const rawResults = text
       .split("\n")
+      .filter((line) => line.trim() !== "")
       .map((line) => JSON.parse(line).result);
 
     const logs = rawResults.map((item, idx) => ({
@@ -201,6 +204,82 @@ app.get("/api/logs", async (req, res) => {
   }
 });
 
+// ====== /api/alerts (Splunk saved search nəticələri) ======
+app.get("/api/alerts", async (req, res) => {
+  try {
+    const { from, to } = req.query;
+
+    let fromDate = null;
+    let toDate = null;
+
+    if (from) {
+      const d = new Date(from);
+      if (!Number.isNaN(d.getTime())) fromDate = d;
+    }
+    if (to) {
+      const d = new Date(to);
+      if (!Number.isNaN(d.getTime())) toDate = d;
+    }
+
+    // Splunk Alerts bölməsindəki saved search
+    let searchQuery =
+      `| savedsearch "${ALERT_SAVEDSEARCH}" ` +
+      `| table _time host source sourcetype _raw ` +
+      `| sort - _time | head 5000`;
+
+    const params = new URLSearchParams();
+    params.append("search", searchQuery);
+    params.append("output_mode", "json");
+
+    const response = await splunk.post(
+      "/services/search/jobs/export",
+      params,
+      { responseType: "text" }
+    );
+
+    const text = (response.data || "").trim();
+    if (!text) return res.json([]);
+
+    const rawResults = text
+      .split("\n")
+      .filter((line) => line.trim() !== "")
+      .map((line) => JSON.parse(line).result);
+
+    let alerts = rawResults.map((item, idx) => ({
+      id: idx + 1,
+      time: item._time,
+      host: item.host,
+      source: item.source,
+      sourcetype: item.sourcetype,
+      raw: item._raw,
+    }));
+
+    // JS tərəfində time filter (savedsearch çox vaxt earliest/latest-i saymır)
+    if (fromDate || toDate) {
+      const fromMs = fromDate ? fromDate.getTime() : null;
+      const toMs = toDate ? toDate.getTime() : null;
+
+      alerts = alerts.filter((a) => {
+        if (!a.time) return false;
+        const t = new Date(a.time).getTime();
+        if (Number.isNaN(t)) return false;
+        if (fromMs !== null && t < fromMs) return false;
+        if (toMs !== null && t > toMs) return false;
+        return true;
+      });
+    }
+
+    res.json(alerts);
+  } catch (err) {
+    console.error(
+      "Splunk ALERT API Error:",
+      err?.response?.data || err.message
+    );
+    res.status(500).json({ error: "Splunk alert query failed" });
+  }
+});
+
+// Root
 app.get("/", (req, res) => {
   res.send("Splunk proxy server is running");
 });

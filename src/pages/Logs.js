@@ -7,6 +7,7 @@ import "../style/logs.css";
 const API_BASE = "http://192.168.30.85:5000";
 
 export default function Logs() {
+  // ==== ALL LOGS ====
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -28,6 +29,18 @@ export default function Logs() {
   const fromInputRef = useRef(null);
   const toInputRef = useRef(null);
 
+  // ==== ALERTS ====
+  const [alerts, setAlerts] = useState([]);
+  const [alertsLoading, setAlertsLoading] = useState(false);
+  const [alertsError, setAlertsError] = useState("");
+
+  const [fromAlertsTime, setFromAlertsTime] = useState("");
+  const [toAlertsTime, setToAlertsTime] = useState("");
+
+  const fromAlertsRef = useRef(null);
+  const toAlertsRef = useRef(null);
+
+  // ==== RAW MODAL ====
   const openRawModal = (raw) => {
     if (!raw) return;
     setSelectedRaw(raw);
@@ -39,6 +52,7 @@ export default function Logs() {
     setSelectedRaw("");
   };
 
+  // ==== Calendar helpers ====
   const openFromPicker = () => {
     if (!fromInputRef.current) return;
     if (fromInputRef.current.showPicker) {
@@ -57,6 +71,25 @@ export default function Logs() {
     }
   };
 
+  const openFromAlertsPicker = () => {
+    if (!fromAlertsRef.current) return;
+    if (fromAlertsRef.current.showPicker) {
+      fromAlertsRef.current.showPicker();
+    } else {
+      fromAlertsRef.current.focus();
+    }
+  };
+
+  const openToAlertsPicker = () => {
+    if (!toAlertsRef.current) return;
+    if (toAlertsRef.current.showPicker) {
+      toAlertsRef.current.showPicker();
+    } else {
+      toAlertsRef.current.focus();
+    }
+  };
+
+  // ==== FETCH ALL LOGS ====
   const fetchLogs = useCallback(async () => {
     try {
       setLoading(true);
@@ -104,28 +137,85 @@ export default function Logs() {
     } catch (e) {
       console.error(e);
       setError("Failed to load logs from backend.");
-      // error olanda köhnə datanı da təmizləyək
       setLogs([]);
     } finally {
       setLoading(false);
     }
   }, [searchText, selectedSourcetype, selectedSource, fromTime, toTime]);
 
+  // ==== FETCH ALERTS (bütün alertləri çək, time range-i React-də filter et) ====
+  const fetchAlerts = useCallback(async () => {
+    try {
+      setAlertsLoading(true);
+      setAlertsError("");
+
+      // input validation
+      if (fromAlertsTime && toAlertsTime) {
+        const fromDate = new Date(fromAlertsTime);
+        const toDate = new Date(toAlertsTime);
+        if (fromDate > toDate) {
+          setAlertsError("Invalid ALERTS time range: 'From' is after 'To'.");
+          setAlerts([]);
+          setAlertsLoading(false);
+          return;
+        }
+      }
+
+      const res = await fetch(`${API_BASE}/api/alerts`);
+      if (!res.ok) throw new Error("API error");
+
+      const data = await res.json();
+
+      // === React tərəfində time filter ===
+      let filtered = data;
+      if (fromAlertsTime || toAlertsTime) {
+        const fromMs = fromAlertsTime
+          ? new Date(fromAlertsTime).getTime()
+          : null;
+        const toMs = toAlertsTime ? new Date(toAlertsTime).getTime() : null;
+
+        filtered = data.filter((a) => {
+          if (!a.time) return false;
+          const t = new Date(a.time).getTime();
+          if (Number.isNaN(t)) return false;
+          if (fromMs !== null && t < fromMs) return false;
+          if (toMs !== null && t > toMs) return false;
+          return true;
+        });
+      }
+
+      setAlerts(filtered);
+    } catch (e) {
+      console.error(e);
+      setAlertsError("Failed to load alerts from backend.");
+      setAlerts([]);
+    } finally {
+      setAlertsLoading(false);
+    }
+  }, [fromAlertsTime, toAlertsTime]);
+
+  // İlk load
   useEffect(() => {
     fetchLogs();
-  }, [fetchLogs]);
+    fetchAlerts();
+  }, [fetchLogs, fetchAlerts]);
 
-  // auto-refresh (Wazuh / Splunk style)
+  // auto-refresh (hər iki hissə)
   useEffect(() => {
     if (!refreshInterval) return;
-    const id = setInterval(fetchLogs, refreshInterval);
+    const id = setInterval(() => {
+      fetchLogs();
+      fetchAlerts();
+    }, refreshInterval);
     return () => clearInterval(id);
-  }, [refreshInterval, fetchLogs]);
+  }, [refreshInterval, fetchLogs, fetchAlerts]);
 
-  // stats
+  // stats (all logs)
   const totalLogs = logs.length;
   const totalHosts = new Set(logs.map((l) => l.host)).size;
   const totalSourcetypes = new Set(logs.map((l) => l.sourcetype)).size;
+
+  const totalAlerts = alerts.length;
 
   // Həmişə görünməli olan sourcetype-lar (ransom da daxil)
   const builtInTypes = ["ransom"];
@@ -169,7 +259,7 @@ export default function Logs() {
         </div>
       </div>
 
-      {/* ========== TOOLBAR ========== */}
+      {/* ========== TOOLBAR (ALL LOGS) ========== */}
       <div className="logs-toolbar">
         {/* Search */}
         <div className="logs-search-wrapper">
@@ -214,9 +304,9 @@ export default function Logs() {
             </select>
           </div>
 
-          {/* Time range (FROM / TO) */}
+          {/* Time range (ALL LOGS) */}
           <div className="logs-filter">
-            <label></label>
+            <label>Time range (All logs)</label>
             <div className="logs-filter-time">
               <div className="logs-filter-time-field">
                 <span className="logs-filter-time-label">From</span>
@@ -277,21 +367,29 @@ export default function Logs() {
           </div>
 
           {/* Manual refresh button */}
-          <button className="logs-refresh-btn" onClick={fetchLogs}>
+          <button
+            className="logs-refresh-btn"
+            onClick={() => {
+              fetchLogs();
+              fetchAlerts();
+            }}
+          >
             Refresh
           </button>
         </div>
       </div>
 
-      {/* ========== TABLE CARD ========== */}
+      {/* ========== TABLE CARD: ALL LOGS ========== */}
       <div className="logs-content-card">
+        <div className="logs-section-label">All logs</div>
+
         {/* Status */}
         <div className={`logs-status ${error ? "logs-status-error" : ""}`}>
           {error
             ? error
             : loading
-            ? "Loading logs…"
-            : `Showing ${totalLogs.toLocaleString()} event(s).`}
+              ? "Loading logs…"
+              : `Showing ${totalLogs.toLocaleString()} event(s).`}
         </div>
 
         {/* Error varsa cədvəli göstərmirik */}
@@ -306,7 +404,7 @@ export default function Logs() {
             No data available due to backend error.
           </div>
         ) : (
-          <div className="logs-table-wrapper">
+          <div className="logs-table-wrapper logs-table-wrapper-main">
             <table className="logs-table">
               <thead>
                 <tr>
@@ -363,6 +461,140 @@ export default function Logs() {
                       style={{ textAlign: "center", padding: "16px" }}
                     >
                       No logs found for the selected filters.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* ========== TABLE CARD: ALERTS ========== */}
+      <div className="logs-content-card" style={{ marginTop: 16 }}>
+        <div className="logs-section-header">
+          <div className="logs-section-label">Alerts</div>
+
+          <div className="logs-alerts-time-range">
+
+            <div className="logs-alerts-time-inputs">
+              <div className="logs-filter-time-field">
+                <span className="logs-filter-time-label">From</span>
+                <div className="logs-datetime-wrapper">
+                  <input
+                    ref={fromAlertsRef}
+                    type="datetime-local"
+                    value={fromAlertsTime}
+                    onChange={(e) => setFromAlertsTime(e.target.value)}
+                    className="logs-datetime-input"
+                  />
+                  <button
+                    type="button"
+                    className="logs-datetime-icon"
+                    onClick={openFromAlertsPicker}
+                  >
+                    📅
+                  </button>
+                </div>
+              </div>
+              <span className="logs-filter-time-separator">–</span>
+              <div className="logs-filter-time-field">
+                <span className="logs-filter-time-label">To</span>
+                <div className="logs-datetime-wrapper">
+                  <input
+                    ref={toAlertsRef}
+                    type="datetime-local"
+                    value={toAlertsTime}
+                    onChange={(e) => setToAlertsTime(e.target.value)}
+                    className="logs-datetime-input"
+                  />
+                  <button
+                    type="button"
+                    className="logs-datetime-icon"
+                    onClick={openToAlertsPicker}
+                  >
+                    📅
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          className={`logs-status ${alertsError ? "logs-status-error" : ""}`}
+        >
+          {alertsError
+            ? alertsError
+            : alertsLoading
+              ? "Loading alerts…"
+              : `Showing ${totalAlerts.toLocaleString()} alert event(s).`}
+        </div>
+
+        {alertsError ? (
+          <div
+            style={{
+              padding: "20px",
+              fontSize: "14px",
+              color: "#fca5a5",
+            }}
+          >
+            No alert data available due to backend error.
+          </div>
+        ) : (
+          <div className="logs-table-wrapper logs-table-wrapper-alerts">
+            <table className="logs-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Host</th>
+                  <th>Source</th>
+                  <th>Sourcetype</th>
+                  <th>Alert (Raw)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.map((a, idx) => (
+                  <tr key={a.id || idx}>
+                    <td>{idx + 1}</td>
+                    <td>
+                      <span className="logs-time">
+                        {a.time ? new Date(a.time).toLocaleString() : "-"}
+                      </span>
+                    </td>
+                    <td>
+                      <span className="chip chip-host">{a.host}</span>
+                    </td>
+                    <td>{a.source}</td>
+                    <td>
+                      <span className="chip chip-type">{a.sourcetype}</span>
+                    </td>
+                    <td>
+                      {a.raw ? (
+                        <button
+                          type="button"
+                          className="logs-raw-preview"
+                          title="Click to view full alert"
+                          onClick={() => openRawModal(a.raw)}
+                        >
+                          {a.raw}
+                        </button>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+
+                  </tr>
+                ))}
+
+                {!alertsLoading && alerts.length === 0 && (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      style={{ textAlign: "center", padding: "16px" }}
+                    >
+                      No alerts have been triggered yet.
                     </td>
                   </tr>
                 )}
