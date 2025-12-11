@@ -9,6 +9,9 @@ import Logs from "./pages/Logs";
 import Endpoints from "./pages/Endpoints";
 import Simulation from "./pages/Simulation";
 
+/* ✅ Playbooks Page import */
+import PlaybookPage from "./pages/Pb";
+
 import "./App.css";
 
 function App() {
@@ -32,6 +35,9 @@ function App() {
               <Route path="/logs" element={<Logs />} />
               <Route path="/endpoints" element={<Endpoints />} />
               <Route path="/simulation" element={<Simulation />} />
+
+              {/* ✅ YENİ PLAYBOOKS ROUTE */}
+              <Route path="/playbooks" element={<PlaybookPage />} />
             </Routes>
           </main>
         </div>

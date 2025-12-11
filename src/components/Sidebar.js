@@ -17,6 +17,7 @@ const Sidebar = ({ isOpen }) => {
         >
           Overview
         </Link>
+
         <Link
           to="/endpoints"
           className={
@@ -25,12 +26,14 @@ const Sidebar = ({ isOpen }) => {
         >
           Endpoints
         </Link>
+
         <Link
           to="/logs"
           className={isActive("/logs") ? "sidebar-link active" : "sidebar-link"}
         >
           Logs
         </Link>
+
         <Link
           to="/simulation"
           className={
@@ -38,6 +41,16 @@ const Sidebar = ({ isOpen }) => {
           }
         >
           Simulation &amp; Restore
+        </Link>
+
+        {/* ✅ NEW PLAYBOOKS BUTTON */}
+        <Link
+          to="/playbooks"
+          className={
+            isActive("/playbooks") ? "sidebar-link active" : "sidebar-link"
+          }
+        >
+          Playbooks
         </Link>
       </nav>
 
