@@ -1,3 +1,4 @@
+// src/components/Sidebar.js
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import "../style/sidebar.css";
@@ -17,6 +18,7 @@ const Sidebar = ({ isOpen }) => {
         >
           Overview
         </Link>
+
         <Link
           to="/endpoints"
           className={
@@ -25,12 +27,14 @@ const Sidebar = ({ isOpen }) => {
         >
           Endpoints
         </Link>
+
         <Link
           to="/logs"
           className={isActive("/logs") ? "sidebar-link active" : "sidebar-link"}
         >
           Logs
         </Link>
+
         <Link
           to="/simulation"
           className={
@@ -38,6 +42,16 @@ const Sidebar = ({ isOpen }) => {
           }
         >
           Simulation &amp; Restore
+        </Link>
+
+        {/* ✅ PLAYBOOKS BUTTON ADDED */}
+        <Link
+          to="/playbooks"
+          className={
+            isActive("/playbooks") ? "sidebar-link active" : "sidebar-link"
+          }
+        >
+          Playbooks
         </Link>
       </nav>
 
