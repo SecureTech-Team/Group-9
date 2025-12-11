@@ -546,3 +546,17 @@
   max-height: 65vh;   /* All logs ilə eyni hündürlük */
   overflow: auto;     /* daxildə scroll */
 }
+.ai-ask-btn {
+  padding: 3px 10px;
+  font-size: 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: transparent;
+  color: #e0f2fe;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ai-ask-btn:hover {
+  background: rgba(56, 189, 248, 0.15);
+}

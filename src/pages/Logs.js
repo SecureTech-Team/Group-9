@@ -2,11 +2,14 @@
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import "../style/logs.css";
+import { useAssistant } from "../assistant/AssistantContext";
 
 // backend URL (özündə necədirsə onu yaz)
 const API_BASE = "http://192.168.30.85:5000";
 
 export default function Logs() {
+  const { setAttachedLog } = useAssistant(); // ⭐ AI konteksti
+
   // ==== ALL LOGS ====
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -230,6 +233,33 @@ export default function Logs() {
     ...Array.from(new Set(logs.map((l) => l.source))),
   ];
 
+  // ⭐ LOG / ALERT-i AI-yə attach edən helper
+  const attachToAI = (entry, scope) => {
+    if (!entry) return;
+
+    let parsed = null;
+    if (entry.raw) {
+      try {
+        parsed = JSON.parse(entry.raw);
+      } catch (e) {
+        parsed = null; // raw JSON deyilsə problem deyil
+      }
+    }
+
+    setAttachedLog({
+      scope, // "log" və ya "alert"
+      time: entry.time,
+      host: entry.host,
+      source: entry.source,
+      sourcetype: entry.sourcetype,
+      raw: entry.raw,
+      parsed,
+    });
+
+    // Burda auto message də göndərə bilərdik, amma hazırda user özü sual yazır
+    // sendMessage("Bu event-i analiz et və risk/müddafiə addımlarını izah et.");
+  };
+
   return (
     <div className="logs-page">
       {/* ========== HERO ========== */}
@@ -388,8 +418,8 @@ export default function Logs() {
           {error
             ? error
             : loading
-              ? "Loading logs…"
-              : `Showing ${totalLogs.toLocaleString()} event(s).`}
+            ? "Loading logs…"
+            : `Showing ${totalLogs.toLocaleString()} event(s).`}
         </div>
 
         {/* Error varsa cədvəli göstərmirik */}
@@ -414,6 +444,7 @@ export default function Logs() {
                   <th>Source</th>
                   <th>Sourcetype</th>
                   <th>Raw (Preview)</th>
+                  <th>AI</th> {/* ⭐ yeni kolon */}
                 </tr>
               </thead>
               <tbody>
@@ -451,13 +482,24 @@ export default function Logs() {
                         "—"
                       )}
                     </td>
+
+                    <td>
+                      <button
+                        type="button"
+                        className="ai-ask-btn"
+                        title="Attach this log to SOC AI assistant"
+                        onClick={() => attachToAI(log, "log")}
+                      >
+                        Ask AI
+                      </button>
+                    </td>
                   </tr>
                 ))}
 
                 {!loading && logs.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       style={{ textAlign: "center", padding: "16px" }}
                     >
                       No logs found for the selected filters.
@@ -476,7 +518,6 @@ export default function Logs() {
           <div className="logs-section-label">Alerts</div>
 
           <div className="logs-alerts-time-range">
-
             <div className="logs-alerts-time-inputs">
               <div className="logs-filter-time-field">
                 <span className="logs-filter-time-label">From</span>
@@ -527,8 +568,8 @@ export default function Logs() {
           {alertsError
             ? alertsError
             : alertsLoading
-              ? "Loading alerts…"
-              : `Showing ${totalAlerts.toLocaleString()} alert event(s).`}
+            ? "Loading alerts…"
+            : `Showing ${totalAlerts.toLocaleString()} alert event(s).`}
         </div>
 
         {alertsError ? (
@@ -552,6 +593,7 @@ export default function Logs() {
                   <th>Source</th>
                   <th>Sourcetype</th>
                   <th>Alert (Raw)</th>
+                  <th>AI</th> {/* ⭐ yeni kolon */}
                 </tr>
               </thead>
               <tbody>
@@ -584,14 +626,23 @@ export default function Logs() {
                         "—"
                       )}
                     </td>
-
+                    <td>
+                      <button
+                        type="button"
+                        className="ai-ask-btn"
+                        title="Attach this alert to SOC AI assistant"
+                        onClick={() => attachToAI(a, "alert")}
+                      >
+                        Ask AI
+                      </button>
+                    </td>
                   </tr>
                 ))}
 
                 {!alertsLoading && alerts.length === 0 && (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       style={{ textAlign: "center", padding: "16px" }}
                     >
                       No alerts have been triggered yet.

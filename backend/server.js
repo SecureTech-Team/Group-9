@@ -1,5 +1,7 @@
 // server.js
 
+require("dotenv").config(); // <-- .env-i yüklə
+
 const express = require("express");
 const axios = require("axios");
 const https = require("https");
@@ -41,6 +43,44 @@ const splunk = axios.create({
     "Content-Type": "application/x-www-form-urlencoded",
   },
 });
+
+// ====== GEMINI AI MODEL DISCOVERY (auto seçmə) ======
+let GEMINI_MODEL_NAME = null;
+
+async function ensureGeminiModel() {
+  if (GEMINI_MODEL_NAME) return GEMINI_MODEL_NAME;
+
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY tapılmadı (.env-də yoxdur)");
+  }
+
+  console.log(">> Gemini model list alınır...");
+
+  const resp = await axios.get(
+    `https://generativelanguage.googleapis.com/v1/models?key=${process.env.GEMINI_API_KEY}`
+  );
+
+  const models = resp.data.models || [];
+  if (!models.length) {
+    throw new Error("Heç bir Gemini modeli qaytarılmadı (ListModels boşdur).");
+  }
+
+  // Əvvəlcə 1.5 + generateContent dəstəkləyən model axtarırıq
+  let chosen =
+    models.find(
+      (m) =>
+        m.name.includes("gemini-1.5") &&
+        (m.supportedGenerationMethods || []).includes("generateContent")
+    ) ||
+    models.find((m) =>
+      (m.supportedGenerationMethods || []).includes("generateContent")
+    ) ||
+    models[0];
+
+  GEMINI_MODEL_NAME = chosen.name; // məsələn: "models/gemini-1.5-pro"
+  console.log(">> Selected Gemini model:", GEMINI_MODEL_NAME);
+  return GEMINI_MODEL_NAME;
+}
 
 // ====== IN-MEMORY ENDPOINT STORE (Recent Activity üçün) ======
 const ENDPOINTS_FILE = path.join(__dirname, "endpoints.json");
@@ -276,6 +316,62 @@ app.get("/api/alerts", async (req, res) => {
       err?.response?.data || err.message
     );
     res.status(500).json({ error: "Splunk alert query failed" });
+  }
+});
+
+// ====== AI ASSISTANT (Gemini REST, auto model) ======
+app.post("/api/assistant", async (req, res) => {
+  try {
+    console.log("Gemini key present:", !!process.env.GEMINI_API_KEY);
+
+    const { message, logContext } = req.body || {};
+
+    let userText;
+
+    if (logContext) {
+      userText =
+        `User question: ${message}\n\n` +
+        `Selected log event (JSON):\n` +
+        JSON.stringify(logContext, null, 2);
+    } else {
+      userText = message;
+    }
+
+    const prompt =
+      "You are a SOC analyst assistant in a ransomware simulation lab. " +
+      "You see Splunk logs, Windows performance counters and custom JSON logs " +
+      "with fields like hash, entropy, size_change, event_type, diff_lines. " +
+      "Explain what is happening, how suspicious it is, and give concrete " +
+      "mitigation steps. Answer briefly with bullet points.\n\n" +
+      userText;
+
+    // Google-dan uyğun modeli tap
+    const modelName = await ensureGeminiModel(); // məsələn "models/gemini-1.5-pro"
+
+    const resp = await axios.post(
+      `https://generativelanguage.googleapis.com/v1/${modelName}:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        contents: [
+          {
+            parts: [{ text: prompt }],
+          },
+        ],
+      }
+    );
+
+    const replyText =
+      resp.data?.candidates?.[0]?.content?.parts?.[0]?.text ||
+      "Gemini boş cavab qaytardı.";
+
+    res.json({ reply: replyText });
+  } catch (err) {
+    console.error("Gemini REST error:", err.response?.data || err.message);
+
+    res.status(500).json({
+      reply:
+        "AI cavabında xəta oldu (Gemini REST). " +
+        (err.response?.data?.error?.message || err.message || ""),
+    });
   }
 });
 

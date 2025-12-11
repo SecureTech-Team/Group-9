@@ -11,32 +11,40 @@ import Simulation from "./pages/Simulation";
 
 import "./App.css";
 
+// ⭐ AI Provider əlavə etdik
+import { AssistantProvider } from "./assistant/AssistantContext";
+
 function App() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
-    <Router>
-      <div className={`app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}>
-        <Sidebar isOpen={sidebarOpen} />
+    // ⭐ BÜTÜN APP-I AI PROVIDER İLƏ SARIRIQ
+    <AssistantProvider>
+      <Router>
+        <div
+          className={`app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"}`}
+        >
+          <Sidebar isOpen={sidebarOpen} />
 
-        {/* Sağ tərəf */}
-        <div className="app-main">
-          <Navbar
-            sidebarOpen={sidebarOpen}
-            onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
-          />
+          {/* Sağ tərəf */}
+          <div className="app-main">
+            <Navbar
+              sidebarOpen={sidebarOpen}
+              onToggleSidebar={() => setSidebarOpen(!sidebarOpen)}
+            />
 
-          <main className="app-content">
-            <Routes>
-              <Route path="/" element={<Home />} />
-              <Route path="/logs" element={<Logs />} />
-              <Route path="/endpoints" element={<Endpoints />} />
-              <Route path="/simulation" element={<Simulation />} />
-            </Routes>
-          </main>
+            <main className="app-content">
+              <Routes>
+                <Route path="/" element={<Home />} />
+                <Route path="/logs" element={<Logs />} />
+                <Route path="/endpoints" element={<Endpoints />} />
+                <Route path="/simulation" element={<Simulation />} />
+              </Routes>
+            </main>
+          </div>
         </div>
-      </div>
-    </Router>
+      </Router>
+    </AssistantProvider>
   );
 }
 
