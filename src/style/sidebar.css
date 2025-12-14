@@ -56,3 +56,43 @@
   padding-top: 12px;
   border-top: 1px solid var(--border-subtle);
 }
+.mitre-panel {
+  padding: 12px;
+  background: #0e0e16;
+  color: white;
+  height: 100%;
+  overflow-y: auto;
+  border-right: 1px solid #222;
+}
+
+.mitre-title {
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 10px;
+}
+
+.mitre-tactic-header {
+  background: #181828;
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+
+.mitre-tech-list {
+  padding-left: 14px;
+}
+
+.mitre-tech-item {
+  background: #202033;
+  padding: 7px 8px;
+  margin: 5px 0;
+  border-radius: 5px;
+  cursor: grab;
+  transition: 0.2s;
+}
+
+.mitre-tech-item:hover {
+  background: #2d2d48;
+}

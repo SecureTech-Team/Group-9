@@ -1,91 +1,167 @@
-// src/pages/playbookNodes.js
+// src/pages/PlaybookNodes.js
 
-export const NODES = [
+export const NODES_INCIDENT = [
+  // 1. Preparation
   {
-    id: "detect-url",
-    type: "play",
-    position: { x: 0, y: 0 },
+    id: "ir-prep",
     className: "pb-node pb-node-purple",
     data: {
-      title: "Extract URL",
-      description: "Parses suspicious alerts to extract URLs.",
-      mitre: {
-        tactic: "Reconnaissance (TA0043)",
-        technique: "Phishing (T1566)",
-        class: "initial",
-        details:
-          "Threat actors commonly deliver malicious content via phishing URLs.",
-      },
-      outcome: "URL extracted and forwarded.",
-      actions: [
-        "Send URL to reputation engine",
-        "Extract domain and path",
-        "Perform sandbox analysis",
+      type: "Preparation",
+      title: "Preparation",
+      subtitle: "Build readiness",
+      description: "Prepares SOC to detect, contain and recover from incidents. Ensure all necessary tools and policies are current and validated.",
+      subSteps: [
+        "Validate EDR coverage",
+        "Confirm honey-file & mass-change rules",
+        "Verify backup policy readiness"
       ],
-    },
-  },
-
-  {
-    id: "extract-ip",
-    type: "play",
-    position: { x: 260, y: 0 },
-    className: "pb-node pb-node-green",
-    data: {
-      title: "Extract IPs",
-      description: "Pulls internal and external IPs from logs.",
       mitre: {
-        tactic: "Discovery (TA0007)",
-        technique: "IP Discovery (T1033)",
-        class: "discovery",
-        details: "Attackers try to identify host addressing.",
+        id: "PREP",
+        tactic: "Preparation",
+        technique: "Readiness",
+        class: "process",
       },
-      outcome: "Clean IP list produced.",
-      actions: ["Classify internal vs external", "Check threat intel"],
-    },
+    }
   },
 
+  // 2. Detection & Analysis
   {
-    id: "dedupe",
-    type: "play",
-    position: { x: 520, y: 0 },
+    id: "ir-detect",
+    className: "pb-node pb-node-blue",
+    data: {
+      type: "Detection",
+      title: "Detection & Analysis",
+      subtitle: "Alert Validation",
+      description: "The phase of collecting logs, confirming the alert source, and determining whether the event is a true security incident.",
+      subSteps: [
+        "Validate ransomware alerts",
+        "Build SIEM timeline",
+        "Extract IOCs for investigation"
+      ],
+      mitre: {
+        id: "TA0001",
+        tactic: "Recon/Analysis",
+        technique: "Alert Validation",
+        class: "analysis",
+      },
+    }
+  },
+
+  // 2.5. DECISION POINT (Qərar Düyünü)
+  {
+    id: "d-q1",
+    className: "pb-node pb-node-decision pb-node-orange",
+    data: {
+      type: "Decision", // PlayNode.js-də fərqli render üçün
+      title: "Is this a True Positive?",
+      subtitle: "Alert validation required.",
+      description: "This is a critical checkpoint. Human confirmation is needed before proceeding to irreversible containment steps (isolation, blocking).",
+      subSteps: [
+        "Verify logs against baseline",
+        "Get SOC approval for containment",
+        "Run second opinion scan"
+      ],
+      mitre: {
+        id: "D-Q",
+        tactic: "Analysis",
+        technique: "Decision Point",
+        class: "analysis",
+      },
+    },
+  },
+  
+  // 3. Containment
+  {
+    id: "ir-contain",
     className: "pb-node pb-node-orange",
     data: {
-      title: "Dedupe Data",
-      description: "Removes repeated values from extraction stage.",
+      type: "Containment",
+      title: "Containment",
+      subtitle: "Stop the bleeding",
+      description: "Isolation prevents further lateral movement and command-and-control activity. The goal is to limit the scope of the incident.",
+      subSteps: [
+        "Isolate infected host",
+        "Block malicious processes",
+        "Prevent lateral movement"
+      ],
       mitre: {
-        tactic: "Defense Evasion (TA0005)",
-        technique: "Obfuscated/Encrypted Data (T1027)",
+        id: "T1562",
+        tactic: "Defense Evasion",
+        technique: "Network Segmentation",
         class: "defense",
-        details: "Attackers may mask repetitive data patterns.",
       },
-      outcome: "Unique list prepared.",
-      actions: ["Normalize fields", "Forward to enrichment pipeline"],
-    },
+    }
+  },
+  
+  // 4. Eradication & Recovery
+  {
+    id: "ir-eradicate",
+    className: "pb-node pb-node-green",
+    data: {
+      type: "Recovery",
+      title: "Eradication & Recovery",
+      subtitle: "Clean & Restore",
+      description: "Ensures the system is clean and returns safely to operational state. This involves removing all attacker footholds and restoring data.",
+      subSteps: [
+        "Remove persistence & backdoors",
+        "Re-deploy clean agent / remove malware",
+        "Restore from verified backup"
+      ],
+      mitre: {
+        id: "T1486",
+        tactic: "Impact",
+        technique: "Data Restoration",
+        class: "recovery",
+      },
+    }
   },
 
+  // 5. Post-Incident Activity
   {
-    id: "analysis",
-    type: "play",
-    position: { x: 780, y: 0 },
-    className: "pb-node pb-node-purple",
+    id: "ir-lessons",
+    className: "pb-node pb-node-red",
     data: {
-      title: "Root Cause Analysis",
-      subtitle: "How did it start?",
-      description: "Identify initial access vector and attacker path.",
+      type: "Closure",
+      title: "Post-Incident Activity",
+      subtitle: "Lessons Learned",
+      description: "The final phase where the SOC updates defenses and rules to prevent future incidents. Full documentation is essential.",
+      subSteps: [
+        "Update SOC playbooks",
+        "Improve detection rules",
+        "Deliver post-incident briefing"
+      ],
       mitre: {
-        tactic: "Execution (TA0002)",
-        technique: "Command Execution (T1059)",
-        class: "execution",
-        details: "Investigates parent/child process chain to trace root cause.",
+        id: "LESSON",
+        tactic: "Process",
+        technique: "Post-Incident Review",
+        class: "process",
       },
-      outcome: "Initial access path discovered.",
-      actions: ["Review forensic logs", "Identify compromised accounts"],
-    },
+    }
   },
 ];
 
-export const EDGES = [
-  { id: "edge-1", source: "detect-url", target: "extract-ip", animated: true },
-  { id: "edge-2", source: "extract-ip", target: "dedupe", animated: true },
-  { id: "edge-3", source: "dedupe", target: "analysis", animated: true },
+export const EDGES_INCIDENT = [
+  { id: "i1", source: "ir-prep", target: "ir-detect" },
+  { id: "i2", source: "ir-detect", target: "d-q1" },
+
+  // Qərar nöqtəsindən ÇIXIŞLAR (sourceHandle ilə)
+  { 
+    id: "i3-yes", 
+    source: "d-q1", 
+    target: "ir-contain", 
+    sourceHandle: "a", // YES Handle
+    className: "edge-yes", 
+    label: "YES" 
+  },
+  { 
+    id: "i3-no", 
+    source: "d-q1", 
+    target: "ir-lessons", 
+    sourceHandle: "b", // NO Handle (False Positive halında Lessons-a atlayır)
+    className: "edge-no", 
+    label: "NO" 
+  },
+
+  { id: "i4", source: "ir-contain", target: "ir-eradicate" },
+  { id: "i5", source: "ir-eradicate", target: "ir-lessons" },
 ];
