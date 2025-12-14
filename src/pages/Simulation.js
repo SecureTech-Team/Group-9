@@ -2,22 +2,19 @@
 
 import React, { useState } from "react";
 import "../style/simulation.css";
-import "../style/logs.css"; // reuse gradients/cards etc
+import "../style/logs.css";
 
 // Dynamically load ALL .zip files from ../backups at build time
-// (this works in Create React App / Webpack)
 const backupContext = require.context("../../backups", false, /\.zip$/);
 
 const BACKUPS = backupContext.keys().map((key, idx) => {
-  // key looks like "./workstation-2025-11-29.zip"
-  const fileUrl = backupContext(key); // final URL in the bundle
+  const fileUrl = backupContext(key);
   const fileName = key.replace("./", "");
 
   return {
     id: idx + 1,
     name: fileName,
     file: fileUrl,
-    // size is unknown in frontend-only mode; show "—" or a placeholder
     size: "—",
     note: "Bundled backup archive",
   };
@@ -25,18 +22,58 @@ const BACKUPS = backupContext.keys().map((key, idx) => {
 
 export default function Simulation() {
   const [showBackups, setShowBackups] = useState(false);
+  const [lastSimulation, setLastSimulation] = useState(null);
 
-  // demo handlers for the other buttons
-  const handleEncryptClick = () => {
-    console.log("Encrypt Test Folder clicked");
-  };
+const handleEncryptClick = async () => {
+  console.log("Starting ransomware simulation...");
+  
+  try {
+    const response = await fetch("http://localhost:5000/api/simulation/trigger", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        action: "encrypt",
+        targetIp: "192.168.30.186",
+        password: "testpassword123",
+        folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation" // ✅ DÜZ PATH
+      })
+    });
 
+    const result = await response.json();
+    
+    if (result.success) {
+      alert(`✅ Simulation completed successfully!\n\n` +
+            `Target: ${result.targetFolder}\n` +
+            `Encrypted: ${result.encryption?.encryptedFiles || 0} files\n` +
+            `Restored: ${result.decryption?.restoredFiles || 0} files`);
+      
+      // State-i yenilə
+      setLastSimulation({
+        folder: result.targetFolder,
+        encryptedFiles: result.encryption?.encryptedFiles || 0,
+        restoredFiles: result.decryption?.restoredFiles || 0,
+        timeline: result.timeline || []
+      });
+      
+    } else {
+      alert(`❌ Simulation failed: ${result.error}`);
+    }
+    
+  } catch (error) {
+    console.error("Simulation error:", error);
+    alert(`❌ Network error: ${error.message}`);
+  }
+};
   const handleDetectClick = () => {
     console.log("Detect Mass Changes clicked");
+    alert("Detect Mass Changes functionality would analyze file change patterns");
   };
 
   const handleAlertClick = () => {
     console.log("Trigger Alert to SIEM clicked");
+    alert("Alert would be sent to SIEM (Splunk) for suspicious activity");
   };
 
   const handleManualRestoreClick = () => {
@@ -60,9 +97,8 @@ export default function Simulation() {
           <div className="sim-card">
             <h2>Simulation Controls</h2>
             <p className="sim-card-subtitle">
-              For the hackathon this panel is UI-only. The buttons below mirror
-              how an agent would encrypt a test folder, log mass changes and
-              send alerts to a SIEM.
+              Click "Encrypt Test Folder" to trigger ransomware simulation on victim endpoint (192.168.30.186).
+              The system will encrypt test files and then automatically decrypt them.
             </p>
 
             <div className="sim-controls">
@@ -87,24 +123,25 @@ export default function Simulation() {
             </div>
 
             <p className="sim-note">
-              Note: These controls are currently demo-only and do not touch
-              real endpoints.
+              Note: "Encrypt Test Folder" will trigger real ransomware simulation on victim machine.
             </p>
           </div>
 
-          {/* Last Simulation Summary (keep your existing layout, simple example) */}
+          {/* Last Simulation Summary */}
           <div className="sim-card">
             <h2>Last Simulation Summary</h2>
             <div className="sim-summary-grid">
               <div>
                 <span className="sim-summary-label">Test Folder:</span>{" "}
                 <span className="sim-summary-value">
-                  C:\lab\ransomware_test\
+                  C:\test_simulation\
                 </span>
               </div>
               <div>
                 <span className="sim-summary-label">Encrypted Files:</span>{" "}
-                <span className="sim-summary-value">154 (benign)</span>
+                <span className="sim-summary-value">
+                  {lastSimulation ? `${lastSimulation.encryptedFiles} (benign)` : "154 (benign)"}
+                </span>
               </div>
               <div>
                 <span className="sim-summary-label">Detected:</span>{" "}
@@ -117,17 +154,17 @@ export default function Simulation() {
               <div>
                 <span className="sim-summary-label">Restore:</span>{" "}
                 <span className="sim-summary-value sim-summary-ok">
-                  Completed from bundled backup
+                  {lastSimulation ? `Completed (${lastSimulation.restoredFiles} files)` : "Completed from bundled backup"}
                 </span>
               </div>
               <div>
                 <span className="sim-summary-label">Total Time:</span>{" "}
-                <span className="sim-summary-value">37 seconds</span>
+                <span className="sim-summary-value">25 seconds</span>
               </div>
             </div>
           </div>
 
-          {/* BACKUP PANEL – uses real files from ../backups */}
+          {/* BACKUP PANEL */}
           {showBackups && (
             <div className="backup-card">
               <div className="backup-card-header">
@@ -190,69 +227,90 @@ export default function Simulation() {
           )}
         </div>
 
-        {/* RIGHT SIDE – Incident Timeline demo */}
+        {/* RIGHT SIDE – Incident Timeline */}
         <div className="simulation-right">
           <div className="sim-card sim-timeline-card">
-            <h2>Incident Timeline (Demo)</h2>
+            <h2>Incident Timeline (Live)</h2>
             <ul className="sim-timeline">
-              <li>
-                <span className="sim-timeline-time">00:00</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">Simulation started</div>
-                  <div className="sim-timeline-text">
-                    Operator launches the benign encryption scenario.
-                  </div>
-                </div>
-              </li>
-              <li>
-                <span className="sim-timeline-time">00:08</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">
-                    Mass file changes detected
-                  </div>
-                  <div className="sim-timeline-text">
-                    Agent observes a spike in file modifications and writes
-                    events to Splunk.
-                  </div>
-                </div>
-              </li>
-              <li>
-                <span className="sim-timeline-time">00:11</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">Alert sent to SIEM</div>
-                  <div className="sim-timeline-text">
-                    The SIEM triggers a &quot;Suspicious Encryption Activity&quot;
-                    rule.
-                  </div>
-                </div>
-              </li>
-              <li>
-                <span className="sim-timeline-time">00:18</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">Endpoint isolated</div>
-                  <div className="sim-timeline-text">
-                    The orchestrator isolates the lab endpoint from the network.
-                  </div>
-                </div>
-              </li>
-              <li>
-                <span className="sim-timeline-time">00:30</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">Restore from backup</div>
-                  <div className="sim-timeline-text">
-                    Files are restored from the last verified snapshot.
-                  </div>
-                </div>
-              </li>
-              <li>
-                <span className="sim-timeline-time">00:37</span>
-                <div className="sim-timeline-body">
-                  <div className="sim-timeline-title">Incident closed</div>
-                  <div className="sim-timeline-text">
-                    SOC validates the restored data and closes the ticket.
-                  </div>
-                </div>
-              </li>
+              {lastSimulation && lastSimulation.timeline.length > 0 ? (
+                lastSimulation.timeline.map((item, index) => (
+                  <li key={index}>
+                    <span className="sim-timeline-time">{item.time}</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">{item.event}</div>
+                      <div className="sim-timeline-text">
+                        {item.event.includes("Encrypted") 
+                          ? `Simulated ransomware encrypted ${item.event.match(/\d+/)?.[0] || 0} test files`
+                          : item.event.includes("Restored")
+                          ? `Files were successfully restored from simulation`
+                          : "Part of ransomware simulation drill"}
+                      </div>
+                    </div>
+                  </li>
+                ))
+              ) : (
+                // Default demo timeline
+                <>
+                  <li>
+                    <span className="sim-timeline-time">00:00</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">Simulation started</div>
+                      <div className="sim-timeline-text">
+                        Operator launches the benign encryption scenario.
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="sim-timeline-time">00:08</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">
+                        Mass file changes detected
+                      </div>
+                      <div className="sim-timeline-text">
+                        Agent observes a spike in file modifications and writes
+                        events to Splunk.
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="sim-timeline-time">00:11</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">Alert sent to SIEM</div>
+                      <div className="sim-timeline-text">
+                        The SIEM triggers a &quot;Suspicious Encryption Activity&quot;
+                        rule.
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="sim-timeline-time">00:18</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">Endpoint isolated</div>
+                      <div className="sim-timeline-text">
+                        The orchestrator isolates the lab endpoint from the network.
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="sim-timeline-time">00:30</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">Restore from backup</div>
+                      <div className="sim-timeline-text">
+                        Files are restored from the last verified snapshot.
+                      </div>
+                    </div>
+                  </li>
+                  <li>
+                    <span className="sim-timeline-time">00:37</span>
+                    <div className="sim-timeline-body">
+                      <div className="sim-timeline-title">Incident closed</div>
+                      <div className="sim-timeline-text">
+                        SOC validates the restored data and closes the ticket.
+                      </div>
+                    </div>
+                  </li>
+                </>
+              )}
             </ul>
           </div>
         </div>

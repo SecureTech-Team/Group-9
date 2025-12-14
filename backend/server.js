@@ -1,5 +1,4 @@
 // server.js
-
 require("dotenv").config(); // <-- .env-i yüklə
 
 const express = require("express");
@@ -9,6 +8,8 @@ const cors = require("cors");
 const { URLSearchParams } = require("url");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
+
 
 const app = express();
 app.use(cors());
@@ -23,7 +24,6 @@ const SPLUNK_PASS = "securetech";
 const RANSOM_INDEX = "ransom";
 
 // Splunk Alerts bölməsində yaratdığın saved search-in adı
-// (UI-də Title: alert → burada da "alert")
 const ALERT_SAVEDSEARCH = "alert";
 
 // self-signed sertifikat üçün
@@ -34,14 +34,9 @@ const httpsAgent = new https.Agent({
 // Splunk üçün hazır axios instance
 const splunk = axios.create({
   baseURL: SPLUNK_HOST,
-  auth: {
-    username: SPLUNK_USER,
-    password: SPLUNK_PASS,
-  },
+  auth: { username: SPLUNK_USER, password: SPLUNK_PASS },
   httpsAgent,
-  headers: {
-    "Content-Type": "application/x-www-form-urlencoded",
-  },
+  headers: { "Content-Type": "application/x-www-form-urlencoded" },
 });
 
 // ====== GEMINI AI MODEL DISCOVERY (auto seçmə) ======
@@ -65,7 +60,6 @@ async function ensureGeminiModel() {
     throw new Error("Heç bir Gemini modeli qaytarılmadı (ListModels boşdur).");
   }
 
-  // Əvvəlcə 1.5 + generateContent dəstəkləyən model axtarırıq
   let chosen =
     models.find(
       (m) =>
@@ -101,15 +95,9 @@ try {
 // Fayla yazmaq üçün helper
 const saveEndpointsToFile = () => {
   try {
-    fs.writeFile(
-      ENDPOINTS_FILE,
-      JSON.stringify(endpoints, null, 2),
-      (err) => {
-        if (err) {
-          console.error("Failed to save endpoints.json:", err.message);
-        }
-      }
-    );
+    fs.writeFile(ENDPOINTS_FILE, JSON.stringify(endpoints, null, 2), (err) => {
+      if (err) console.error("Failed to save endpoints.json:", err.message);
+    });
   } catch (e) {
     console.error("Error scheduling endpoints save:", e.message);
   }
@@ -119,9 +107,7 @@ const saveEndpointsToFile = () => {
 app.post("/api/endpoint/heartbeat", (req, res) => {
   const { ip, hostname, os, status, agent } = req.body || {};
 
-  if (!hostname) {
-    return res.status(400).json({ error: "hostname required" });
-  }
+  if (!hostname) return res.status(400).json({ error: "hostname required" });
 
   const now = new Date().toISOString();
 
@@ -136,9 +122,7 @@ app.post("/api/endpoint/heartbeat", (req, res) => {
     rawStatus: status || "Running",
   };
 
-  // diskə yaz
   saveEndpointsToFile();
-
   return res.json({ ok: true });
 });
 
@@ -152,73 +136,105 @@ app.get("/api/endpoints", (req, res) => {
       const diffSec = (now - new Date(ep.lastSeen).getTime()) / 1000;
 
       let status = "Running";
-
-      // Agentdən 30 saniyədən çox heartbeat gəlməyibsə → Offline
-      if (diffSec > OFFLINE_THRESHOLD) {
-        status = "Offline";
-      } else if (ep.rawStatus) {
-        // Əks halda agent nə göndəribsə o olsun (default: Running)
-        status = ep.rawStatus;
-      }
+      if (diffSec > OFFLINE_THRESHOLD) status = "Offline";
+      else if (ep.rawStatus) status = ep.rawStatus;
 
       return {
         ip: ep.ip,
         hostname: ep.hostname,
         os: ep.os,
         agent: ep.agent,
-        lastSeen: ep.lastSeen, // frontend Baki vaxtına çevirir
+        lastSeen: ep.lastSeen,
         status,
       };
     })
-    .sort(
-      (a, b) =>
-        new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime()
-    );
+    .sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime());
 
   res.json(list);
 });
+
+// ====== Severity helpers (alerts üçün) ======
+const severityCache = new Map();
+
+function hashRaw(raw) {
+  return crypto.createHash("sha1").update(String(raw || "")).digest("hex");
+}
+
+function inferSeverityFromRaw(raw) {
+  const s = String(raw || "").toLowerCase();
+
+  // CRITICAL
+  if (
+    s.includes("ransom") ||
+    s.includes("encrypt") ||
+    s.includes("mass file") ||
+    s.includes("many files") ||
+    s.includes("vssadmin delete shadows") ||
+    s.includes("shadow copy") ||
+    s.includes("wevtutil cl") ||
+    s.includes("bcdedit") ||
+    s.includes("cipher /w") ||
+    s.includes("mimikatz")
+  )
+    return "Critical";
+
+  // HIGH
+  if (
+    s.includes("abnormal file write") ||
+    s.includes("psexec") ||
+    s.includes("encodedcommand") ||
+    s.includes("powershell") ||
+    s.includes("rundll32") ||
+    s.includes("wmic") ||
+    s.includes("remote service") ||
+    s.includes("lateral movement") ||
+    s.includes("lsass")
+  )
+    return "High";
+
+  // MEDIUM
+  if (
+    s.includes("failed login") ||
+    s.includes("bruteforce") ||
+    s.includes("account lockout") ||
+    s.includes("new admin") ||
+    s.includes("privilege") ||
+    s.includes("service installed")
+  )
+    return "Medium";
+
+  return "Low";
+}
+
+function inferTitleFromRaw(raw) {
+  const s = String(raw || "");
+  const oneLine = s.replace(/\s+/g, " ").trim();
+  return oneLine.length > 80 ? oneLine.slice(0, 80) + "…" : oneLine || "Alert";
+}
 
 // ====== /api/logs (Splunk – All logs) ======
 app.get("/api/logs", async (req, res) => {
   try {
     const { sourcetype, source, search, from, to } = req.query;
 
-    // Bütün indexlər + ransomware index
     let searchQuery = `search (index=* OR index=${RANSOM_INDEX})`;
 
-    if (sourcetype && sourcetype !== "All") {
-      searchQuery += ` sourcetype="${sourcetype}"`;
-    }
+    if (sourcetype && sourcetype !== "All") searchQuery += ` sourcetype="${sourcetype}"`;
+    if (source && source !== "All") searchQuery += ` source="${source}"`;
+    if (search && search.trim() !== "") searchQuery += ` ${search}`;
 
-    if (source && source !== "All") {
-      searchQuery += ` source="${source}"`;
-    }
-
-    if (search && search.trim() !== "") {
-      searchQuery += ` ${search}`;
-    }
-
-    // Nəticə sahələri
-    searchQuery +=
-      ' | table _time host source sourcetype _raw | sort - _time | head 50000';
+    searchQuery += ' | table _time host source sourcetype _raw | sort - _time | head 50000';
 
     const params = new URLSearchParams();
     params.append("search", searchQuery);
     params.append("output_mode", "json");
 
-    // Time range (frontend-dən ISO gəlir)
-    if (from) {
-      params.append("earliest_time", from);
-    }
-    if (to) {
-      params.append("latest_time", to);
-    }
+    if (from) params.append("earliest_time", from);
+    if (to) params.append("latest_time", to);
 
-    const response = await splunk.post(
-      "/services/search/jobs/export",
-      params,
-      { responseType: "text" }
-    );
+    const response = await splunk.post("/services/search/jobs/export", params, {
+      responseType: "text",
+    });
 
     const text = (response.data || "").trim();
     if (!text) return res.json([]);
@@ -261,7 +277,6 @@ app.get("/api/alerts", async (req, res) => {
       if (!Number.isNaN(d.getTime())) toDate = d;
     }
 
-    // Splunk Alerts bölməsindəki saved search
     let searchQuery =
       `| savedsearch "${ALERT_SAVEDSEARCH}" ` +
       `| table _time host source sourcetype _raw ` +
@@ -271,11 +286,9 @@ app.get("/api/alerts", async (req, res) => {
     params.append("search", searchQuery);
     params.append("output_mode", "json");
 
-    const response = await splunk.post(
-      "/services/search/jobs/export",
-      params,
-      { responseType: "text" }
-    );
+    const response = await splunk.post("/services/search/jobs/export", params, {
+      responseType: "text",
+    });
 
     const text = (response.data || "").trim();
     if (!text) return res.json([]);
@@ -294,7 +307,7 @@ app.get("/api/alerts", async (req, res) => {
       raw: item._raw,
     }));
 
-    // JS tərəfində time filter (savedsearch çox vaxt earliest/latest-i saymır)
+    // time filter (savedsearch bəzən earliest/latest saymır)
     if (fromDate || toDate) {
       const fromMs = fromDate ? fromDate.getTime() : null;
       const toMs = toDate ? toDate.getTime() : null;
@@ -309,12 +322,26 @@ app.get("/api/alerts", async (req, res) => {
       });
     }
 
+    // ✅ Severity + title əlavə edirik
+    alerts = alerts.map((a) => {
+      const key = hashRaw(a.raw);
+      let sev = severityCache.get(key);
+
+      if (!sev) {
+        sev = inferSeverityFromRaw(a.raw);
+        severityCache.set(key, sev);
+      }
+
+      return {
+        ...a,
+        severity: sev,
+        title: inferTitleFromRaw(a.raw),
+      };
+    });
+
     res.json(alerts);
   } catch (err) {
-    console.error(
-      "Splunk ALERT API Error:",
-      err?.response?.data || err.message
-    );
+    console.error("Splunk ALERT API Error:", err?.response?.data || err.message);
     res.status(500).json({ error: "Splunk alert query failed" });
   }
 });
@@ -327,7 +354,6 @@ app.post("/api/assistant", async (req, res) => {
     const { message, logContext } = req.body || {};
 
     let userText;
-
     if (logContext) {
       userText =
         `User question: ${message}\n\n` +
@@ -345,17 +371,12 @@ app.post("/api/assistant", async (req, res) => {
       "mitigation steps. Answer briefly with bullet points.\n\n" +
       userText;
 
-    // Google-dan uyğun modeli tap
-    const modelName = await ensureGeminiModel(); // məsələn "models/gemini-1.5-pro"
+    const modelName = await ensureGeminiModel();
 
     const resp = await axios.post(
       `https://generativelanguage.googleapis.com/v1/${modelName}:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
-        contents: [
-          {
-            parts: [{ text: prompt }],
-          },
-        ],
+        contents: [{ parts: [{ text: prompt }] }],
       }
     );
 
@@ -375,6 +396,115 @@ app.post("/api/assistant", async (req, res) => {
   }
 });
 
+app.post("/api/simulation/trigger", async (req, res) => {
+  try {
+    const { action, targetIp, password, folder } = req.body || {};
+    
+    // TEST: Əgər timeout olursa, localhost yoxla
+    let targetBaseUrl;
+    let usedIp = targetIp;
+    
+    // Əvvəlcə verilmiş IP ilə cəhd et
+    targetBaseUrl = `http://${targetIp}:5001`;
+    
+    console.log(`>> Step 1: Testing connection to ${targetBaseUrl}...`);
+    
+    // Network test - ping
+    const { exec } = require('child_process');
+    
+    exec(`ping -n 2 ${targetIp}`, (error, stdout, stderr) => {
+      if (error) {
+        console.log(`❌ Cannot ping ${targetIp}. Trying localhost...`);
+        // localhost yoxla
+        targetBaseUrl = `http://localhost:5001`;
+        usedIp = 'localhost';
+      } else {
+        console.log(`✅ Can ping ${targetIp}`);
+      }
+      
+      // Asinxron funksiyanı davam etdir
+      continueSimulation();
+    });
+    
+    async function continueSimulation() {
+      console.log(`>> Using URL: ${targetBaseUrl}`);
+      
+      try {
+        // Test connection with longer timeout
+        const testResponse = await axios.get(`${targetBaseUrl}/api/status`, { 
+          timeout: 10000 // 10 saniyə
+        });
+        
+        console.log(`✅ Victim connected:`, testResponse.data);
+        
+        // Qalan hissə eyni qalır...
+        const targetFolder = "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
+        
+        // Encryption
+        const encryptResponse = await axios.post(
+          `${targetBaseUrl}/api/ransomware/encrypt`, 
+          {
+            password: "testpassword123",
+            targetFolder: targetFolder
+          }, 
+          { 
+            timeout: 30000 
+          }
+        );
+        
+        console.log("✅ Encryption done:", encryptResponse.data.encryptedFiles, "files");
+        
+        // Wait
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        
+        // Decryption
+        const decryptResponse = await axios.post(
+          `${targetBaseUrl}/api/ransomware/decrypt`, 
+          {
+            password: "testpassword123",
+            targetFolder: targetFolder
+          }, 
+          { 
+            timeout: 30000 
+          }
+        );
+        
+        console.log("✅ Decryption done:", decryptResponse.data.restoredFiles, "files");
+        
+        res.json({
+          success: true,
+          message: `Simulation completed on ${usedIp}`,
+          victimIp: usedIp,
+          encryption: encryptResponse.data,
+          decryption: decryptResponse.data
+        });
+        
+      } catch (err) {
+        console.error("❌ Final error:", err.message);
+        
+        // Əgər remote bağlantı olmazsa, local simulyasiya et
+        res.json({
+          success: false,
+          error: `Cannot connect to victim (${usedIp})`,
+          fallback: true,
+          message: "Running local simulation demo",
+          timeline: [
+            { time: "00:00", event: "Demo: Simulation started" },
+            { time: "00:05", event: "Demo: Encrypted 5 test files" },
+            { time: "00:10", event: "Demo: Restored 5 files" }
+          ]
+        });
+      }
+    }
+    
+  } catch (error) {
+    console.error("❌ Outer error:", error);
+    res.status(500).json({ 
+      success: false,
+      error: error.message 
+    });
+  }
+});
 // Root
 app.get("/", (req, res) => {
   res.send("Splunk proxy server is running");
