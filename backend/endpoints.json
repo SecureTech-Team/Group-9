@@ -2,9 +2,9 @@
   "DESKTOP-O150KFM": {
     "ip": "192.168.30.186",
     "hostname": "DESKTOP-O150KFM",
-    "os": "Windows 10",
-    "agent": "py-agent",
-    "lastSeen": "2025-12-14T15:59:26.508Z",
+    "os": "Windows",
+    "agent": "RansomPrevent",
+    "lastSeen": "2025-12-14T16:09:54.620Z",
     "rawStatus": "Running"
   }
 }
