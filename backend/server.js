@@ -399,112 +399,113 @@ app.post("/api/assistant", async (req, res) => {
 app.post("/api/simulation/trigger", async (req, res) => {
   try {
     const { action, targetIp, password, folder } = req.body || {};
-    
-    // TEST: Əgər timeout olursa, localhost yoxla
-    let targetBaseUrl;
-    let usedIp = targetIp;
-    
-    // Əvvəlcə verilmiş IP ilə cəhd et
-    targetBaseUrl = `http://${targetIp}:5001`;
-    
-    console.log(`>> Step 1: Testing connection to ${targetBaseUrl}...`);
-    
-    // Network test - ping
-    const { exec } = require('child_process');
-    
-    exec(`ping -n 2 ${targetIp}`, (error, stdout, stderr) => {
-      if (error) {
-        console.log(`❌ Cannot ping ${targetIp}. Trying localhost...`);
-        // localhost yoxla
-        targetBaseUrl = `http://localhost:5001`;
-        usedIp = 'localhost';
-      } else {
-        console.log(`✅ Can ping ${targetIp}`);
-      }
-      
-      // Asinxron funksiyanı davam etdir
-      continueSimulation();
-    });
-    
-    async function continueSimulation() {
-      console.log(`>> Using URL: ${targetBaseUrl}`);
-      
+
+    let targetBaseUrl = `http://${targetIp}:5001`;
+    let usedIp = targetIp || "unknown";
+
+    // ✅ real timeline üçün
+    const timeline = [];
+    const t0 = Date.now();
+
+    const push = (event) => {
+      const sec = Math.floor((Date.now() - t0) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+      const ss = String(sec % 60).padStart(2, "0");
+      timeline.push({ time: `${mm}:${ss}`, event });
+    };
+
+    const targetFolder =
+      folder || "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
+
+    push("Simulation started");
+    push(`Target selected: ${usedIp}`);
+
+    // əvvəl remote yoxla, alınmasa localhost fallback
+    try {
+      push(`Checking victim agent: ${targetBaseUrl}/api/status`);
+      await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
+      push("Victim agent is reachable");
+    } catch (e) {
+      push(`Victim unreachable on ${usedIp}. Falling back to localhost`);
+      targetBaseUrl = "http://localhost:5001";
+      usedIp = "localhost";
+
       try {
-        // Test connection with longer timeout
-        const testResponse = await axios.get(`${targetBaseUrl}/api/status`, { 
-          timeout: 10000 // 10 saniyə
-        });
-        
-        console.log(`✅ Victim connected:`, testResponse.data);
-        
-        // Qalan hissə eyni qalır...
-        const targetFolder = "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
-        
-        // Encryption
-        const encryptResponse = await axios.post(
-          `${targetBaseUrl}/api/ransomware/encrypt`, 
-          {
-            password: "testpassword123",
-            targetFolder: targetFolder
-          }, 
-          { 
-            timeout: 30000 
-          }
-        );
-        
-        console.log("✅ Encryption done:", encryptResponse.data.encryptedFiles, "files");
-        
-        // Wait
-        await new Promise(resolve => setTimeout(resolve, 3000));
-        
-        // Decryption
-        const decryptResponse = await axios.post(
-          `${targetBaseUrl}/api/ransomware/decrypt`, 
-          {
-            password: "testpassword123",
-            targetFolder: targetFolder
-          }, 
-          { 
-            timeout: 30000 
-          }
-        );
-        
-        console.log("✅ Decryption done:", decryptResponse.data.restoredFiles, "files");
-        
-        res.json({
-          success: true,
-          message: `Simulation completed on ${usedIp}`,
-          victimIp: usedIp,
-          encryption: encryptResponse.data,
-          decryption: decryptResponse.data
-        });
-        
-      } catch (err) {
-        console.error("❌ Final error:", err.message);
-        
-        // Əgər remote bağlantı olmazsa, local simulyasiya et
-        res.json({
+        push(`Checking victim agent: ${targetBaseUrl}/api/status`);
+        await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
+        push("Local agent is reachable");
+      } catch (e2) {
+        push("❌ No agent reachable (remote + localhost)");
+        return res.json({
           success: false,
-          error: `Cannot connect to victim (${usedIp})`,
+          error: `Cannot connect to victim (${targetIp})`,
           fallback: true,
-          message: "Running local simulation demo",
-          timeline: [
-            { time: "00:00", event: "Demo: Simulation started" },
-            { time: "00:05", event: "Demo: Encrypted 5 test files" },
-            { time: "00:10", event: "Demo: Restored 5 files" }
-          ]
+          victimIp: usedIp,
+          targetFolder,
+          timeline,
         });
       }
     }
-    
+
+    // Encryption step
+    try {
+      push("Starting encryption step");
+      const encryptResponse = await axios.post(
+        `${targetBaseUrl}/api/ransomware/encrypt`,
+        {
+          password: password || "testpassword123",
+          targetFolder,
+        },
+        { timeout: 60000 }
+      );
+
+      const encCount = encryptResponse.data?.encryptedFiles ?? 0;
+      push(`Encryption completed (${encCount} files)`);
+      
+      // Decryption step
+      push("Starting decryption step");
+      const decryptResponse = await axios.post(
+        `${targetBaseUrl}/api/ransomware/decrypt`,
+        {
+          password: password || "testpassword123",
+          targetFolder,
+        },
+        { timeout: 60000 }
+      );
+
+      const decCount = decryptResponse.data?.restoredFiles ?? 0;
+      push(`Decryption completed (${decCount} files)`);
+      push("Incident closed");
+
+      return res.json({
+        success: true,
+        message: `Simulation completed on ${usedIp}`,
+        victimIp: usedIp,
+        targetFolder,
+        encryption: encryptResponse.data,
+        decryption: decryptResponse.data,
+        timeline, // ✅ əsas hissə budur
+      });
+    } catch (errStep) {
+      push(`❌ Simulation step failed: ${errStep.message}`);
+      return res.json({
+        success: false,
+        error: errStep.message,
+        victimIp: usedIp,
+        targetFolder,
+        timeline, // ✅ fail olsa da real timeline qalsın
+      });
+    }
   } catch (error) {
     console.error("❌ Outer error:", error);
-    res.status(500).json({ 
+    res.status(500).json({
       success: false,
-      error: error.message 
+      error: error.message,
+      timeline: [{ time: "00:00", event: "❌ Server error in trigger route" }],
     });
   }
 });
+
 // Root
 app.get("/", (req, res) => {
   res.send("Splunk proxy server is running");

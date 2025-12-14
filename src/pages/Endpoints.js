@@ -35,8 +35,8 @@ const Endpoints = () => {
         Endpoints (Agent-based)
       </h1>
       <p className="text-sm text-gray-500 mb-3">
-        Bu cədvəl agent vasitəsilə görünən hostları göstərir: IP, hostname, OS,
-        status və s.
+        This table shows the hosts visible through the agent: IP, hostname, OS,
+        status, etc.
       </p>
       <EndpointTable endpoints={endpointsData} />
     </div>

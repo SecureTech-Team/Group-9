@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import "../style/simulation.css";
 import "../style/logs.css";
 
-// Dynamically load ALL .zip files from ../backups at build time
+// Dynamically load ALL .zip files from ../../backups at build time
 const backupContext = require.context("../../backups", false, /\.zip$/);
 
 const BACKUPS = backupContext.keys().map((key, idx) => {
@@ -24,60 +24,109 @@ export default function Simulation() {
   const [showBackups, setShowBackups] = useState(false);
   const [lastSimulation, setLastSimulation] = useState(null);
 
-const handleEncryptClick = async () => {
-  console.log("Starting ransomware simulation...");
-  
-  try {
-    const response = await fetch("http://localhost:5000/api/simulation/trigger", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        action: "encrypt",
-        targetIp: "192.168.30.186",
-        password: "testpassword123",
-        folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation" // ✅ DÜZ PATH
-      })
-    });
+  // UI notice (alert() əvəzinə)
+  const [uiNotice, setUiNotice] = useState(null);
+  // { type: "success" | "error" | "info", text: string }
 
-    const result = await response.json();
-    
-    if (result.success) {
-      alert(`✅ Simulation completed successfully!\n\n` +
-            `Target: ${result.targetFolder}\n` +
-            `Encrypted: ${result.encryption?.encryptedFiles || 0} files\n` +
-            `Restored: ${result.decryption?.restoredFiles || 0} files`);
-      
-      // State-i yenilə
-      setLastSimulation({
-        folder: result.targetFolder,
-        encryptedFiles: result.encryption?.encryptedFiles || 0,
-        restoredFiles: result.decryption?.restoredFiles || 0,
-        timeline: result.timeline || []
+  const handleEncryptClick = async () => {
+    console.log("Starting simulation...");
+
+    const folder = "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
+
+    setUiNotice({ type: "info", text: "Simulation starting..." });
+
+    try {
+      const response = await fetch("http://localhost:5000/api/simulation/trigger", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "encrypt",
+          targetIp: "192.168.30.186",
+          password: "testpassword123",
+          folder,
+        }),
       });
-      
-    } else {
-      alert(`❌ Simulation failed: ${result.error}`);
+
+      const result = await response.json();
+      console.log("SIMULATION RESULT:", result);
+
+      const success = !!result.success;
+      const enc = result.encryption?.encryptedFiles || 0;
+      const dec = result.decryption?.restoredFiles || 0;
+
+      // ✅ Timeline yalnız backend-dən
+      const backendTimeline = Array.isArray(result.timeline) ? result.timeline : [];
+
+      // ✅ Fail olanda timeline boşdursa -> minimal error timeline
+      const finalTimeline =
+        !success && backendTimeline.length === 0
+          ? [
+              { time: "00:00", event: "Simulation started" },
+              {
+                time: "00:01",
+                event: `❌ ${result.error || "Victim unreachable / simulation failed"}`,
+              },
+            ]
+          : backendTimeline;
+
+      setLastSimulation({
+        folder: result.targetFolder || folder,
+        encryptedFiles: enc,
+        restoredFiles: dec,
+        timeline: finalTimeline,
+        success,
+        victimIp: result.victimIp || result.victim || result.targetIp || "—",
+        error: result.error || null,
+      });
+
+      if (success) {
+        setUiNotice({
+          type: "success",
+          text: `Completed. Encrypted: ${enc}, Restored: ${dec}`,
+        });
+      } else {
+        setUiNotice({
+          type: "error",
+          text: result.error
+            ? `Simulation finished with issue: ${result.error}`
+            : "Simulation finished with issue (victim offline/unreachable).",
+        });
+      }
+    } catch (error) {
+      console.error("Simulation error:", error);
+
+      setLastSimulation({
+        folder,
+        encryptedFiles: 0,
+        restoredFiles: 0,
+        timeline: [
+          { time: "00:00", event: "Simulation started" },
+          { time: "00:01", event: "❌ Network error (frontend → backend)" },
+          { time: "00:02", event: error.message || "Request failed" },
+        ],
+        success: false,
+        victimIp: "—",
+        error: error.message,
+      });
+
+      setUiNotice({
+        type: "error",
+        text: `Network error: ${error.message}`,
+      });
     }
-    
-  } catch (error) {
-    console.error("Simulation error:", error);
-    alert(`❌ Network error: ${error.message}`);
-  }
-};
+  };
+
   const handleDetectClick = () => {
-    console.log("Detect Mass Changes clicked");
-    alert("Detect Mass Changes functionality would analyze file change patterns");
+    setUiNotice({ type: "info", text: "Detect Mass Changes: demo button (no call)." });
   };
 
   const handleAlertClick = () => {
-    console.log("Trigger Alert to SIEM clicked");
-    alert("Alert would be sent to SIEM (Splunk) for suspicious activity");
+    setUiNotice({ type: "info", text: "Trigger Alert to SIEM: demo button (no call)." });
   };
 
   const handleManualRestoreClick = () => {
     setShowBackups(true);
+    setUiNotice({ type: "info", text: "Opened bundled backups list." });
   };
 
   return (
@@ -85,10 +134,20 @@ const handleEncryptClick = async () => {
       <header className="simulation-header">
         <h1>Ransomware Simulation</h1>
         <p>
-          Orchestrate a safe &quot;benign encryption&quot; scenario and walk
-          through detection, alerting and manual restore flows from this panel.
+          Orchestrate a safe &quot;benign encryption&quot; scenario and walk through
+          detection, alerting and manual restore flows from this panel.
         </p>
       </header>
+
+      {/* Notice banner */}
+      {uiNotice && (
+        <div className={`sim-notice sim-notice-${uiNotice.type}`}>
+          <span>{uiNotice.text}</span>
+          <button className="sim-notice-close" onClick={() => setUiNotice(null)}>
+            ✕
+          </button>
+        </div>
+      )}
 
       <div className="simulation-layout">
         {/* LEFT SIDE */}
@@ -97,15 +156,12 @@ const handleEncryptClick = async () => {
           <div className="sim-card">
             <h2>Simulation Controls</h2>
             <p className="sim-card-subtitle">
-              Click "Encrypt Test Folder" to trigger ransomware simulation on victim endpoint (192.168.30.186).
-              The system will encrypt test files and then automatically decrypt them.
+              Click &quot;Encrypt Test Folder&quot; to trigger simulation on victim endpoint
+              (192.168.30.186). Timeline is generated from backend steps.
             </p>
 
             <div className="sim-controls">
-              <button
-                className="sim-btn sim-btn-primary"
-                onClick={handleEncryptClick}
-              >
+              <button className="sim-btn sim-btn-primary" onClick={handleEncryptClick}>
                 Encrypt Test Folder
               </button>
 
@@ -123,43 +179,53 @@ const handleEncryptClick = async () => {
             </div>
 
             <p className="sim-note">
-              Note: "Encrypt Test Folder" will trigger real ransomware simulation on victim machine.
+              Note: If victim is offline, backend should return an error + attempted-step timeline.
             </p>
           </div>
 
           {/* Last Simulation Summary */}
           <div className="sim-card">
             <h2>Last Simulation Summary</h2>
+
             <div className="sim-summary-grid">
               <div>
                 <span className="sim-summary-label">Test Folder:</span>{" "}
                 <span className="sim-summary-value">
-                  C:\test_simulation\
+                  {lastSimulation?.folder || "C:\\test_simulation\\"}
                 </span>
               </div>
+
               <div>
                 <span className="sim-summary-label">Encrypted Files:</span>{" "}
                 <span className="sim-summary-value">
-                  {lastSimulation ? `${lastSimulation.encryptedFiles} (benign)` : "154 (benign)"}
+                  {lastSimulation ? `${lastSimulation.encryptedFiles} (benign)` : "—"}
                 </span>
               </div>
-              <div>
-                <span className="sim-summary-label">Detected:</span>{" "}
-                <span className="sim-summary-value">MASS_FILE_CHANGE</span>
-              </div>
-              <div>
-                <span className="sim-summary-label">Alert Sent To:</span>{" "}
-                <span className="sim-summary-value">Hackathon-SIEM Demo</span>
-              </div>
+
               <div>
                 <span className="sim-summary-label">Restore:</span>{" "}
-                <span className="sim-summary-value sim-summary-ok">
-                  {lastSimulation ? `Completed (${lastSimulation.restoredFiles} files)` : "Completed from bundled backup"}
+                <span className={`sim-summary-value ${lastSimulation?.success ? "sim-summary-ok" : ""}`}>
+                  {lastSimulation ? `Completed (${lastSimulation.restoredFiles} files)` : "—"}
                 </span>
               </div>
+
               <div>
-                <span className="sim-summary-label">Total Time:</span>{" "}
-                <span className="sim-summary-value">25 seconds</span>
+                <span className="sim-summary-label">Victim:</span>{" "}
+                <span className="sim-summary-value">{lastSimulation?.victimIp || "—"}</span>
+              </div>
+
+              <div>
+                <span className="sim-summary-label">Status:</span>{" "}
+                <span className={`sim-summary-value ${lastSimulation?.success ? "sim-summary-ok" : ""}`}>
+                  {lastSimulation ? (lastSimulation.success ? "SUCCESS" : "FAILED") : "—"}
+                </span>
+              </div>
+
+              <div>
+                <span className="sim-summary-label">Error:</span>{" "}
+                <span className="sim-summary-value">
+                  {lastSimulation?.success ? "—" : lastSimulation?.error || "—"}
+                </span>
               </div>
             </div>
           </div>
@@ -170,15 +236,10 @@ const handleEncryptClick = async () => {
               <div className="backup-card-header">
                 <div>
                   <h3>Available Backup Files</h3>
-                  <p>
-                    These backup archives are bundled with the frontend and can
-                    be downloaded directly for manual restore.
-                  </p>
+                  <p>These backup archives are bundled with the frontend and can be downloaded.</p>
                 </div>
-                <button
-                  className="backup-close-btn"
-                  onClick={() => setShowBackups(false)}
-                >
+
+                <button className="backup-close-btn" onClick={() => setShowBackups(false)}>
                   Close
                 </button>
               </div>
@@ -209,11 +270,7 @@ const handleEncryptClick = async () => {
                           <td>{b.size}</td>
                           <td>{b.note}</td>
                           <td>
-                            <a
-                              href={b.file}
-                              download
-                              className="backup-download-link"
-                            >
+                            <a href={b.file} download className="backup-download-link">
                               Download ZIP
                             </a>
                           </td>
@@ -231,85 +288,26 @@ const handleEncryptClick = async () => {
         <div className="simulation-right">
           <div className="sim-card sim-timeline-card">
             <h2>Incident Timeline (Live)</h2>
+
             <ul className="sim-timeline">
-              {lastSimulation && lastSimulation.timeline.length > 0 ? (
+              {lastSimulation?.timeline?.length ? (
                 lastSimulation.timeline.map((item, index) => (
                   <li key={index}>
                     <span className="sim-timeline-time">{item.time}</span>
                     <div className="sim-timeline-body">
                       <div className="sim-timeline-title">{item.event}</div>
-                      <div className="sim-timeline-text">
-                        {item.event.includes("Encrypted") 
-                          ? `Simulated ransomware encrypted ${item.event.match(/\d+/)?.[0] || 0} test files`
-                          : item.event.includes("Restored")
-                          ? `Files were successfully restored from simulation`
-                          : "Part of ransomware simulation drill"}
-                      </div>
                     </div>
                   </li>
                 ))
               ) : (
-                // Default demo timeline
-                <>
-                  <li>
-                    <span className="sim-timeline-time">00:00</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">Simulation started</div>
-                      <div className="sim-timeline-text">
-                        Operator launches the benign encryption scenario.
-                      </div>
+                <li>
+                  <span className="sim-timeline-time">—</span>
+                  <div className="sim-timeline-body">
+                    <div className="sim-timeline-title">
+                      No simulation run yet. Click &quot;Encrypt Test Folder&quot; to generate timeline.
                     </div>
-                  </li>
-                  <li>
-                    <span className="sim-timeline-time">00:08</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">
-                        Mass file changes detected
-                      </div>
-                      <div className="sim-timeline-text">
-                        Agent observes a spike in file modifications and writes
-                        events to Splunk.
-                      </div>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="sim-timeline-time">00:11</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">Alert sent to SIEM</div>
-                      <div className="sim-timeline-text">
-                        The SIEM triggers a &quot;Suspicious Encryption Activity&quot;
-                        rule.
-                      </div>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="sim-timeline-time">00:18</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">Endpoint isolated</div>
-                      <div className="sim-timeline-text">
-                        The orchestrator isolates the lab endpoint from the network.
-                      </div>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="sim-timeline-time">00:30</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">Restore from backup</div>
-                      <div className="sim-timeline-text">
-                        Files are restored from the last verified snapshot.
-                      </div>
-                    </div>
-                  </li>
-                  <li>
-                    <span className="sim-timeline-time">00:37</span>
-                    <div className="sim-timeline-body">
-                      <div className="sim-timeline-title">Incident closed</div>
-                      <div className="sim-timeline-text">
-                        SOC validates the restored data and closes the ticket.
-                      </div>
-                    </div>
-                  </li>
-                </>
+                  </div>
+                </li>
               )}
             </ul>
           </div>

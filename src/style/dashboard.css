@@ -277,8 +277,62 @@
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+
+  /* ❌ auto-fit çıxarılır – problem yaradırdı */
+  /* ✅ həmişə 2 sütun */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
   gap: 18px;
+}
+/* Talos table düzgün görünsün */
+.mini-table {
+  margin-top: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(2, 6, 23, 0.22);
+}
+
+.mini-table-head {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: 12px;
+  padding: 10px 12px;
+  background: rgba(2, 6, 23, 0.55);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  font-size: 12px;
+  color: #cbd5e1;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mini-table-row {
+  display: grid;
+  grid-template-columns: 1fr 90px;
+  gap: 12px;
+  padding: 10px 12px;
+  align-items: center;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.10);
+}
+
+.mini-table-row:last-child {
+  border-bottom: 0;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 12px;
+  color: #e5e7eb;
+}
+
+.pill {
+  justify-self: end;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(34, 211, 238, 0.12);
+  border: 1px solid rgba(34, 211, 238, 0.22);
+  color: #e2e8f0;
+  font-size: 12px;
 }
 
 .chart-card {
@@ -524,6 +578,93 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
+/* Radial chart card fərqli görünsün */
+.chart-card-radial {
+  position: relative;
+}
+
+/* radial layout */
+.radial-wrap {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 16px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+/* Ring */
+.radial-ring {
+  width: 210px;
+  height: 210px;
+  border-radius: 999px;
+
+  /* --p: 0..100 */
+  background:
+    conic-gradient(
+      rgba(34, 211, 238, 0.95) calc(var(--p) * 1%),
+      rgba(148, 163, 184, 0.10) 0
+    );
+
+  display: grid;
+  place-items: center;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.radial-inner {
+  width: 150px;
+  height: 150px;
+  border-radius: 999px;
+  background: rgba(2, 6, 23, 0.55);
+  border: 1px solid rgba(148, 163, 184, 0.14);
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.radial-value {
+  font-size: 34px;
+  font-weight: 800;
+  color: var(--text-main);
+  line-height: 1;
+}
+
+.radial-sub {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Stats */
+.radial-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rs-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(2, 6, 23, 0.28);
+  border: 1px solid rgba(148, 163, 184, 0.12);
+  color: var(--text-main);
+}
+
+/* Mobile */
+@media (max-width: 760px) {
+  .radial-wrap {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .radial-stats {
+    width: 100%;
+  }
+}
+
 /* Light theme-də severity text görünməsi üçün */
 :root[data-theme="light"] .ra-sev-critical { color: #7f1d1d; }
 :root[data-theme="light"] .ra-sev-high     { color: #7c2d12; }

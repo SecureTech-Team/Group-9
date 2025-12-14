@@ -313,3 +313,19 @@ transform: translate(49px, -50%); /* ✅ knob sağa gedir */
     0 0 0 3px rgba(56, 189, 248, 0.28),
     0 10px 25px rgba(2, 6, 23, 0.25);
 }
+.nav-logout {
+  margin-left: 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(15, 23, 42, 0.6);
+  color: #e5e7eb;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.nav-logout:hover {
+  border-color: rgba(99, 102, 241, 0.6);
+  box-shadow: 0 10px 25px rgba(79, 70, 229, 0.35);
+}
