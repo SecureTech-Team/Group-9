@@ -1,55 +1,50 @@
 // src/pages/Simulation.js
-
 import React, { useState } from "react";
 import "../style/simulation.css";
 import "../style/logs.css";
 
-// Dynamically load ALL .zip files from ../../backups at build time
 const backupContext = require.context("../../backups", false, /\.zip$/);
-
-const BACKUPS = backupContext.keys().map((key, idx) => {
-  const fileUrl = backupContext(key);
-  const fileName = key.replace("./", "");
-
-  return {
-    id: idx + 1,
-    name: fileName,
-    file: fileUrl,
-    size: "—",
-    note: "Bundled backup archive",
-  };
-});
+const BACKUPS = backupContext.keys().map((key, idx) => ({
+  id: idx + 1,
+  name: key.replace("./", ""),
+  file: backupContext(key),
+  size: "—",
+  note: "Bundled backup archive",
+}));
 
 export default function Simulation() {
   const [showBackups, setShowBackups] = useState(false);
   const [lastSimulation, setLastSimulation] = useState(null);
-
-  // UI notice (alert() əvəzinə)
   const [uiNotice, setUiNotice] = useState(null);
-  // { type: "success" | "error" | "info", text: string }
+  
+  // Sadəcə path state-i
+  const [targetFolder, setTargetFolder] = useState(
+    "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation"
+  );
 
-  // handleEncryptClick funksiyasını ayrı-ayrı encrypt və decrypt funksiyalarına bölün
   const handleEncryptClick = async () => {
+    if (!targetFolder.trim()) {
+      setUiNotice({ type: "error", text: "Please enter a target folder path" });
+      return;
+    }
+
     console.log("Starting encryption...");
-    setUiNotice({ type: "info", text: "Encryption starting..." });
+    setUiNotice({ type: "info", text: `Encrypting: ${targetFolder}` });
 
     try {
       const response = await fetch("http://localhost:5000/api/simulation/encrypt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetIp: "192.168.30.186",
-          password: "testpassword123",
-          folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation",
+          folder: targetFolder,
         }),
       });
 
       const result = await response.json();
       console.log("ENCRYPTION RESULT:", result);
 
-      // UI-də göstərmək üçün məlumatları yenilə
       setLastSimulation({
-        folder: result.targetFolder || "C:\\test_simulation\\",
+        folder: result.targetFolder || targetFolder,
         encryptedFiles: result.encryptedFiles || 0,
         restoredFiles: 0,
         timeline: result.timeline || [],
@@ -61,12 +56,12 @@ export default function Simulation() {
       if (result.success) {
         setUiNotice({
           type: "success",
-          text: `Encryption completed: ${result.encryptedFiles} files encrypted.`,
+          text: `✅ Encrypted ${result.encryptedFiles} files in ${targetFolder}`,
         });
       } else {
         setUiNotice({
           type: "error",
-          text: `Encryption failed: ${result.error || "Unknown error"}`,
+          text: `❌ Failed: ${result.error || "Unknown error"}`,
         });
       }
     } catch (error) {
@@ -79,26 +74,28 @@ export default function Simulation() {
   };
 
   const handleDecryptClick = async () => {
+    if (!targetFolder.trim()) {
+      setUiNotice({ type: "error", text: "Please enter a target folder path" });
+      return;
+    }
+
     console.log("Starting decryption...");
-    setUiNotice({ type: "info", text: "Decryption starting..." });
+    setUiNotice({ type: "info", text: `Decrypting: ${targetFolder}` });
 
     try {
       const response = await fetch("http://localhost:5000/api/simulation/decrypt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          targetIp: "192.168.30.186",
-          password: "testpassword123",
-          folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation",
+          folder: targetFolder,
         }),
       });
 
       const result = await response.json();
       console.log("DECRYPTION RESULT:", result);
 
-      // UI-də göstərmək üçün məlumatları yenilə
       setLastSimulation({
-        folder: result.targetFolder || "C:\\test_simulation\\",
+        folder: result.targetFolder || targetFolder,
         encryptedFiles: lastSimulation?.encryptedFiles || 0,
         restoredFiles: result.restoredFiles || 0,
         timeline: result.timeline || [],
@@ -110,12 +107,12 @@ export default function Simulation() {
       if (result.success) {
         setUiNotice({
           type: "success",
-          text: `Decryption completed: ${result.restoredFiles} files restored.`,
+          text: `✅ Decrypted ${result.restoredFiles} files in ${targetFolder}`,
         });
       } else {
         setUiNotice({
           type: "error",
-          text: `Decryption failed: ${result.error || "Unknown error"}`,
+          text: `❌ Failed: ${result.error || "Unknown error"}`,
         });
       }
     } catch (error) {
@@ -145,7 +142,7 @@ export default function Simulation() {
       <header className="simulation-header">
         <h1>Ransomware Simulation</h1>
         <p>
-          Orchestrate a safe &quot;benign encryption&quot; scenario and walk through
+          Orchestrate a safe "benign encryption" scenario and walk through
           detection, alerting and manual restore flows from this panel.
         </p>
       </header>
@@ -166,35 +163,58 @@ export default function Simulation() {
           {/* Controls card */}
           <div className="sim-card">
             <h2>Simulation Controls</h2>
-            <p className="sim-card-subtitle">
-              Click &quot;Encrypt Test Folder&quot; to trigger simulation on victim endpoint
-              (192.168.30.186). Timeline is generated from backend steps.
-            </p>
+            
+            {/* SIMPLIFIED: Only folder path input */}
+            <div className="sim-input-group">
+              <div className="sim-input-single">
+                <div className="sim-input-field">
+                  <label>Target Folder Path (on Victim Machine):</label>
+                  <input
+                    type="text"
+                    value={targetFolder}
+                    onChange={(e) => setTargetFolder(e.target.value)}
+                    placeholder="C:\path\to\folder or /home/user/folder"
+                    className="sim-input sim-input-large"
+                  />
+                  <div className="sim-input-hint">
+                    Enter full path to folder on victim machine (192.168.30.186)
+                  </div>
+                </div>
+              </div>
+              
+              <div className="sim-folder-info">
+                <div className="sim-folder-warning">
+                  ⚠️ This will encrypt ALL files in the specified folder on the victim machine!
+                </div>
+              </div>
+            </div>
 
             <div className="sim-controls">
-              <button className="sim-btn sim-btn-primary" onClick={handleEncryptClick}>
-                🔒 Encrypt Test Folder
+              <button className="sim-btn sim-btn-danger" onClick={handleEncryptClick}>
+                🔒 Encrypt Folder on Victim
               </button>
 
-              <button className="sim-btn sim-btn-secondary" onClick={handleDecryptClick}>
-                🔓 Decrypt Test Folder
+              <button className="sim-btn sim-btn-success" onClick={handleDecryptClick}>
+                🔓 Decrypt Folder on Victim
               </button>
 
-              <button className="sim-btn" onClick={handleDetectClick}>
-                Detect Mass Changes
-              </button>
+              <div className="sim-controls-secondary">
+                <button className="sim-btn sim-btn-secondary" onClick={handleDetectClick}>
+                  Detect Mass Changes
+                </button>
 
-              <button className="sim-btn" onClick={handleAlertClick}>
-                Trigger Alert to SIEM
-              </button>
+                <button className="sim-btn sim-btn-secondary" onClick={handleAlertClick}>
+                  Trigger Alert to SIEM
+                </button>
 
-              <button className="sim-btn" onClick={handleManualRestoreClick}>
-                Manual Restore from Backup
-              </button>
+                <button className="sim-btn sim-btn-secondary" onClick={handleManualRestoreClick}>
+                  Manual Restore from Backup
+                </button>
+              </div>
             </div>
 
             <p className="sim-note">
-              Note: If victim is offline, backend should return an error + attempted-step timeline.
+              Note: Files will be encrypted on victim machine (192.168.30.186:5001)
             </p>
           </div>
 
@@ -203,42 +223,42 @@ export default function Simulation() {
             <h2>Last Simulation Summary</h2>
 
             <div className="sim-summary-grid">
-              <div>
-                <span className="sim-summary-label">Test Folder:</span>{" "}
-                <span className="sim-summary-value">
-                  {lastSimulation?.folder || "C:\\test_simulation\\"}
+              <div className="sim-summary-item">
+                <span className="sim-summary-label">Target Folder:</span>{" "}
+                <span className="sim-summary-value sim-summary-folder">
+                  {lastSimulation?.folder || targetFolder}
                 </span>
               </div>
 
-              <div>
+              <div className="sim-summary-item">
                 <span className="sim-summary-label">Encrypted Files:</span>{" "}
                 <span className="sim-summary-value">
-                  {lastSimulation ? `${lastSimulation.encryptedFiles} (benign)` : "—"}
+                  {lastSimulation ? `${lastSimulation.encryptedFiles} files` : "—"}
                 </span>
               </div>
 
-              <div>
-                <span className="sim-summary-label">Restore:</span>{" "}
+              <div className="sim-summary-item">
+                <span className="sim-summary-label">Restored Files:</span>{" "}
                 <span className={`sim-summary-value ${lastSimulation?.success ? "sim-summary-ok" : ""}`}>
-                  {lastSimulation ? `Completed (${lastSimulation.restoredFiles} files)` : "—"}
+                  {lastSimulation ? `${lastSimulation.restoredFiles} files` : "—"}
                 </span>
               </div>
 
-              <div>
+              <div className="sim-summary-item">
                 <span className="sim-summary-label">Victim:</span>{" "}
-                <span className="sim-summary-value">{lastSimulation?.victimIp || "—"}</span>
+                <span className="sim-summary-value">{lastSimulation?.victimIp || "192.168.30.186"}</span>
               </div>
 
-              <div>
+              <div className="sim-summary-item">
                 <span className="sim-summary-label">Status:</span>{" "}
-                <span className={`sim-summary-value ${lastSimulation?.success ? "sim-summary-ok" : ""}`}>
-                  {lastSimulation ? (lastSimulation.success ? "SUCCESS" : "FAILED") : "—"}
+                <span className={`sim-summary-value ${lastSimulation?.success ? "sim-summary-ok" : "sim-summary-error"}`}>
+                  {lastSimulation ? (lastSimulation.success ? "✅ SUCCESS" : "❌ FAILED") : "—"}
                 </span>
               </div>
 
-              <div>
+              <div className="sim-summary-item">
                 <span className="sim-summary-label">Error:</span>{" "}
-                <span className="sim-summary-value">
+                <span className="sim-summary-value sim-summary-error">
                   {lastSimulation?.success ? "—" : lastSimulation?.error || "—"}
                 </span>
               </div>
@@ -319,7 +339,7 @@ export default function Simulation() {
                   <span className="sim-timeline-time">—</span>
                   <div className="sim-timeline-body">
                     <div className="sim-timeline-title">
-                      No simulation run yet. Click &quot;Encrypt Test Folder&quot; to generate timeline.
+                      No simulation run yet. Click "Encrypt Folder on Victim" to start.
                     </div>
                   </div>
                 </li>

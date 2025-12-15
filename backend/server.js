@@ -9,7 +9,8 @@ const { URLSearchParams } = require("url");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-
+const VICTIM_IP = "192.168.30.186";
+const VICTIM_PORT = 5001;
 const app = express();
 app.use(cors());
 app.use(express.json()); // JSON body üçün
@@ -401,139 +402,20 @@ const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 // ====== /api/simulation/encrypt ======
 app.post("/api/simulation/encrypt", async (req, res) => {
   try {
-    const { targetIp, password, folder } = req.body || {};
+    const { folder } = req.body;
+    
+    if (!folder) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Folder path is required" 
+      });
+    }
 
-    let targetBaseUrl = `http://${targetIp}:5001`;
-    let usedIp = targetIp || "unknown";
-
-    // ✅ real timeline üçün
     const timeline = [];
     const t0 = Date.now();
 
     const push = (event, delay = 0) => {
-      if (delay > 0) {
-        // Delay əlavə etmək üçün promise qaytarmırıq, sadəcə timeline-ə əlavə edirik
-        const sec = Math.floor((Date.now() - t0) / 1000);
-        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-        const ss = String(sec % 60).padStart(2, "0");
-        timeline.push({ time: `${mm}:${ss}`, event });
-      } else {
-        const sec = Math.floor((Date.now() - t0) / 1000);
-        const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-        const ss = String(sec % 60).padStart(2, "0");
-        timeline.push({ time: `${mm}:${ss}`, event });
-      }
-      console.log(`[${timeline[timeline.length-1].time}] ${event}`);
-    };
-
-    const targetFolder =
-      folder || "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
-
-    // 1-ci addım
-    push("🔒 Encryption simulation started");
-    await sleep(1000); // 1 saniyə gözlə
-
-    // 2-ci addım
-    push(`Target selected: ${usedIp}`);
-    await sleep(500); // 0.5 saniyə gözlə
-
-    // əvvəl remote yoxla
-    try {
-      push(`Checking victim agent: ${targetBaseUrl}/api/status`);
-      await sleep(1000); // 1 saniyə gözlə
-      
-      const statusResponse = await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
-      push("✅ Victim agent is reachable");
-      console.log("Victim status:", statusResponse.data);
-      
-    } catch (e) {
-      push(`Victim unreachable on ${usedIp}. Falling back to localhost`);
-      targetBaseUrl = "http://localhost:5001";
-      usedIp = "localhost";
-      await sleep(1500); // 1.5 saniyə gözlə
-
-      try {
-        push(`Checking victim agent: ${targetBaseUrl}/api/status`);
-        await sleep(1000);
-        await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
-        push("✅ Local agent is reachable");
-      } catch (e2) {
-        push("❌ No agent reachable (remote + localhost)");
-        return res.json({
-          success: false,
-          error: `Cannot connect to victim (${targetIp})`,
-          fallback: true,
-          victimIp: usedIp,
-          targetFolder,
-          timeline,
-        });
-      }
-    }
-
-    // Encryption step
-    try {
-      push("Starting encryption step...");
-      await sleep(2000); // 2 saniyə gözlə (bu real encryption vaxtını simulyasiya edir)
-      
-      const encryptResponse = await axios.post(
-        `${targetBaseUrl}/api/ransomware/encrypt`,
-        {
-          password: password || "testpassword123",
-          targetFolder,
-        },
-        { timeout: 30000 } // 30 saniyə timeout
-      );
-
-      // Victim agent-dən qayıdan məlumat
-      const encCount = encryptResponse.data?.encryptedFiles ?? 0;
-      console.log("Encryption response from victim:", encryptResponse.data);
-      
-      push(`✅ Encryption completed (${encCount} files encrypted)`);
-      
-      // Final gözləmə
-      await sleep(500);
-      
-      return res.json({
-        success: true,
-        message: `Encryption completed on ${usedIp}`,
-        victimIp: usedIp,
-        targetFolder,
-        encryptedFiles: encCount,
-        timeline, // ✅ İndi zamanlar fərqli olacaq
-      });
-    } catch (errStep) {
-      await sleep(1000);
-      push(`❌ Encryption failed: ${errStep.message}`);
-      return res.json({
-        success: false,
-        error: errStep.message,
-        victimIp: usedIp,
-        targetFolder,
-        timeline,
-      });
-    }
-  } catch (error) {
-    console.error("❌ Outer error:", error);
-    res.status(500).json({
-      success: false,
-      error: error.message,
-      timeline: [{ time: "00:00", event: "❌ Server error in encrypt route" }],
-    });
-  }
-});
-// ====== /api/simulation/decrypt ======
-app.post("/api/simulation/decrypt", async (req, res) => {
-  try {
-    const { targetIp, password, folder } = req.body || {};
-
-    let targetBaseUrl = `http://${targetIp}:5001`;
-    let usedIp = targetIp || "unknown";
-
-    // ✅ real timeline üçün
-    const timeline = [];
-    const t0 = Date.now();
-
-    const push = (event) => {
+      if (delay > 0) return; // Real delay üçün
       const sec = Math.floor((Date.now() - t0) / 1000);
       const mm = String(Math.floor(sec / 60)).padStart(2, "0");
       const ss = String(sec % 60).padStart(2, "0");
@@ -541,93 +423,174 @@ app.post("/api/simulation/decrypt", async (req, res) => {
       console.log(`[${mm}:${ss}] ${event}`);
     };
 
-    const targetFolder =
-      folder || "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
+    push("🔒 Encryption started");
+    await sleep(1000);
 
-    push("🔓 Decryption simulation started");
-    await sleep(100);
+    push(`Target folder: ${folder}`);
+    await sleep(500);
 
-    push(`Target selected: ${usedIp}`);
-    await sleep(200);
-
-    // əvvəl remote yoxla, alınmasa localhost fallback
+    // Victim agent-ə bağlan
     try {
-      push(`Checking victim agent: ${targetBaseUrl}/api/status`);
-      await sleep(300);
-      await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
-      push("✅ Victim agent is reachable");
-      await sleep(100);
-    } catch (e) {
-      push(`Victim unreachable on ${usedIp}. Falling back to localhost`);
-      targetBaseUrl = "http://localhost:5001";
-      usedIp = "localhost";
-      await sleep(500);
-
-      try {
-        push(`Checking victim agent: ${targetBaseUrl}/api/status`);
-        await sleep(300);
-        await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
-        push("✅ Local agent is reachable");
-        await sleep(100);
-      } catch (e2) {
-        push("❌ No agent reachable (remote + localhost)");
-        return res.json({
-          success: false,
-          error: `Cannot connect to victim (${targetIp})`,
-          fallback: true,
-          victimIp: usedIp,
-          targetFolder,
-          timeline,
-        });
-      }
-    }
-
-    // Decryption step
-    try {
-      push("Starting decryption step...");
+      push(`Connecting to victim agent...`);
+      await sleep(1000);
+      
+      await axios.get(`http://${VICTIM_IP}:${VICTIM_PORT}/api/status`, { 
+        timeout: 5000 
+      });
+      
+      push("✅ Victim agent is online");
       await sleep(500);
       
-      const decryptResponse = await axios.post(
-        `${targetBaseUrl}/api/ransomware/decrypt`,
-        {
-          password: password || "testpassword123",
-          targetFolder,
-        },
-        { timeout: 60000 }
+    } catch (e) {
+      push("❌ Cannot connect to victim agent");
+      return res.json({
+        success: false,
+        error: "Victim agent is offline",
+        timeline
+      });
+    }
+
+    // Şifrələ
+    try {
+      push("Starting encryption process...");
+      await sleep(2000);
+      
+      const response = await axios.post(
+        `http://${VICTIM_IP}:${VICTIM_PORT}/api/ransomware/encrypt`,
+        { targetFolder: folder },
+        { timeout: 30000 }
       );
 
-      await sleep(800); // Decryption prosesi üçün gözləmə
-      const decCount = decryptResponse.data?.restoredFiles ?? 0;
-      push(`✅ Decryption completed (${decCount} files restored)`);
+      await sleep(1500);
+      
+      const encryptedFiles = response.data?.encryptedFiles || 0;
+      push(`✅ Encryption completed (${encryptedFiles} files encrypted)`);
       
       return res.json({
         success: true,
-        message: `Decryption completed on ${usedIp}`,
-        victimIp: usedIp,
-        targetFolder,
-        restoredFiles: decCount,
-        timeline,
+        encryptedFiles: encryptedFiles,
+        victimIp: VICTIM_IP,
+        targetFolder: folder,
+        timeline
       });
-    } catch (errStep) {
-      await sleep(300);
-      push(`❌ Decryption failed: ${errStep.message}`);
+      
+    } catch (error) {
+      await sleep(1000);
+      push(`❌ Encryption failed: ${error.message}`);
       return res.json({
         success: false,
-        error: errStep.message,
-        victimIp: usedIp,
-        targetFolder,
-        timeline,
+        error: error.message,
+        victimIp: VICTIM_IP,
+        targetFolder: folder,
+        timeline
       });
     }
+    
   } catch (error) {
-    console.error("❌ Outer error:", error);
+    console.error("Server error:", error);
     res.status(500).json({
       success: false,
-      error: error.message,
-      timeline: [{ time: "00:00", event: "❌ Server error in decrypt route" }],
+      error: "Internal server error"
     });
   }
 });
+
+// Decrypt endpoint
+app.post("/api/simulation/decrypt", async (req, res) => {
+  try {
+    const { folder } = req.body;
+    
+    if (!folder) {
+      return res.status(400).json({ 
+        success: false, 
+        error: "Folder path is required" 
+      });
+    }
+
+    const timeline = [];
+    const t0 = Date.now();
+
+    const push = (event, delay = 0) => {
+      if (delay > 0) return;
+      const sec = Math.floor((Date.now() - t0) / 1000);
+      const mm = String(Math.floor(sec / 60)).padStart(2, "0");
+      const ss = String(sec % 60).padStart(2, "0");
+      timeline.push({ time: `${mm}:${ss}`, event });
+      console.log(`[${mm}:${ss}] ${event}`);
+    };
+
+    push("🔓 Decryption started");
+    await sleep(1000);
+
+    push(`Target folder: ${folder}`);
+    await sleep(500);
+
+    // Victim agent-ə bağlan
+    try {
+      push(`Connecting to victim agent...`);
+      await sleep(1000);
+      
+      await axios.get(`http://${VICTIM_IP}:${VICTIM_PORT}/api/status`, { 
+        timeout: 5000 
+      });
+      
+      push("✅ Victim agent is online");
+      await sleep(500);
+      
+    } catch (e) {
+      push("❌ Cannot connect to victim agent");
+      return res.json({
+        success: false,
+        error: "Victim agent is offline",
+        timeline
+      });
+    }
+
+    // Deşifrələ
+    try {
+      push("Starting decryption process...");
+      await sleep(2000);
+      
+      const response = await axios.post(
+        `http://${VICTIM_IP}:${VICTIM_PORT}/api/ransomware/decrypt`,
+        { targetFolder: folder },
+        { timeout: 30000 }
+      );
+
+      await sleep(1500);
+      
+      const restoredFiles = response.data?.restoredFiles || 0;
+      push(`✅ Decryption completed (${restoredFiles} files restored)`);
+      
+      return res.json({
+        success: true,
+        restoredFiles: restoredFiles,
+        victimIp: VICTIM_IP,
+        targetFolder: folder,
+        timeline
+      });
+      
+    } catch (error) {
+      await sleep(1000);
+      push(`❌ Decryption failed: ${error.message}`);
+      return res.json({
+        success: false,
+        error: error.message,
+        victimIp: VICTIM_IP,
+        targetFolder: folder,
+        timeline
+      });
+    }
+    
+  } catch (error) {
+    console.error("Server error:", error);
+    res.status(500).json({
+      success: false,
+      error: "Internal server error"
+    });
+  }
+});
+
 
 // ====== /api/simulation/trigger (ORIJINAL) ======
 app.post("/api/simulation/trigger", async (req, res) => {
