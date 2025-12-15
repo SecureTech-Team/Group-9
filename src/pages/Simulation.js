@@ -28,87 +28,98 @@ export default function Simulation() {
   const [uiNotice, setUiNotice] = useState(null);
   // { type: "success" | "error" | "info", text: string }
 
+  // handleEncryptClick funksiyasını ayrı-ayrı encrypt və decrypt funksiyalarına bölün
   const handleEncryptClick = async () => {
-    console.log("Starting simulation...");
-
-    const folder = "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
-
-    setUiNotice({ type: "info", text: "Simulation starting..." });
+    console.log("Starting encryption...");
+    setUiNotice({ type: "info", text: "Encryption starting..." });
 
     try {
-      const response = await fetch("http://localhost:5000/api/simulation/trigger", {
+      const response = await fetch("http://localhost:5000/api/simulation/encrypt", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          action: "encrypt",
           targetIp: "192.168.30.186",
           password: "testpassword123",
-          folder,
+          folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation",
         }),
       });
 
       const result = await response.json();
-      console.log("SIMULATION RESULT:", result);
+      console.log("ENCRYPTION RESULT:", result);
 
-      const success = !!result.success;
-      const enc = result.encryption?.encryptedFiles || 0;
-      const dec = result.decryption?.restoredFiles || 0;
-
-      // ✅ Timeline yalnız backend-dən
-      const backendTimeline = Array.isArray(result.timeline) ? result.timeline : [];
-
-      // ✅ Fail olanda timeline boşdursa -> minimal error timeline
-      const finalTimeline =
-        !success && backendTimeline.length === 0
-          ? [
-              { time: "00:00", event: "Simulation started" },
-              {
-                time: "00:01",
-                event: `❌ ${result.error || "Victim unreachable / simulation failed"}`,
-              },
-            ]
-          : backendTimeline;
-
+      // UI-də göstərmək üçün məlumatları yenilə
       setLastSimulation({
-        folder: result.targetFolder || folder,
-        encryptedFiles: enc,
-        restoredFiles: dec,
-        timeline: finalTimeline,
-        success,
-        victimIp: result.victimIp || result.victim || result.targetIp || "—",
+        folder: result.targetFolder || "C:\\test_simulation\\",
+        encryptedFiles: result.encryptedFiles || 0,
+        restoredFiles: 0,
+        timeline: result.timeline || [],
+        success: result.success || false,
+        victimIp: result.victimIp || "—",
         error: result.error || null,
       });
 
-      if (success) {
+      if (result.success) {
         setUiNotice({
           type: "success",
-          text: `Completed. Encrypted: ${enc}, Restored: ${dec}`,
+          text: `Encryption completed: ${result.encryptedFiles} files encrypted.`,
         });
       } else {
         setUiNotice({
           type: "error",
-          text: result.error
-            ? `Simulation finished with issue: ${result.error}`
-            : "Simulation finished with issue (victim offline/unreachable).",
+          text: `Encryption failed: ${result.error || "Unknown error"}`,
         });
       }
     } catch (error) {
-      console.error("Simulation error:", error);
+      console.error("Encryption error:", error);
+      setUiNotice({
+        type: "error",
+        text: `Network error: ${error.message}`,
+      });
+    }
+  };
 
-      setLastSimulation({
-        folder,
-        encryptedFiles: 0,
-        restoredFiles: 0,
-        timeline: [
-          { time: "00:00", event: "Simulation started" },
-          { time: "00:01", event: "❌ Network error (frontend → backend)" },
-          { time: "00:02", event: error.message || "Request failed" },
-        ],
-        success: false,
-        victimIp: "—",
-        error: error.message,
+  const handleDecryptClick = async () => {
+    console.log("Starting decryption...");
+    setUiNotice({ type: "info", text: "Decryption starting..." });
+
+    try {
+      const response = await fetch("http://localhost:5000/api/simulation/decrypt", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          targetIp: "192.168.30.186",
+          password: "testpassword123",
+          folder: "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation",
+        }),
       });
 
+      const result = await response.json();
+      console.log("DECRYPTION RESULT:", result);
+
+      // UI-də göstərmək üçün məlumatları yenilə
+      setLastSimulation({
+        folder: result.targetFolder || "C:\\test_simulation\\",
+        encryptedFiles: lastSimulation?.encryptedFiles || 0,
+        restoredFiles: result.restoredFiles || 0,
+        timeline: result.timeline || [],
+        success: result.success || false,
+        victimIp: result.victimIp || "—",
+        error: result.error || null,
+      });
+
+      if (result.success) {
+        setUiNotice({
+          type: "success",
+          text: `Decryption completed: ${result.restoredFiles} files restored.`,
+        });
+      } else {
+        setUiNotice({
+          type: "error",
+          text: `Decryption failed: ${result.error || "Unknown error"}`,
+        });
+      }
+    } catch (error) {
+      console.error("Decryption error:", error);
       setUiNotice({
         type: "error",
         text: `Network error: ${error.message}`,
@@ -162,7 +173,11 @@ export default function Simulation() {
 
             <div className="sim-controls">
               <button className="sim-btn sim-btn-primary" onClick={handleEncryptClick}>
-                Encrypt Test Folder
+                🔒 Encrypt Test Folder
+              </button>
+
+              <button className="sim-btn sim-btn-secondary" onClick={handleDecryptClick}>
+                🔓 Decrypt Test Folder
               </button>
 
               <button className="sim-btn" onClick={handleDetectClick}>
