@@ -5,7 +5,8 @@ import "../style/logs.css";
 import { useAssistant } from "../assistant/AssistantContext";
 
 // backend URL (özündə necədirsə onu yaz)
-const API_BASE = "http://192.168.30.85:5000";
+import { API_BASE } from "../config";
+
 
 export default function Logs() {
   const { setAttachedLog } = useAssistant(); // ⭐ AI konteksti

@@ -9,23 +9,21 @@ const { URLSearchParams } = require("url");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const VICTIM_IP = "192.168.30.186";
-const VICTIM_PORT = 5001;
+const VICTIM_IP = process.env.VICTIM_IP;
+const VICTIM_PORT = process.env.VICTIM_PORT || 5001;
 const app = express();
 app.use(cors());
 app.use(express.json()); // JSON body üçün
 
 // ====== SPLUNK KONFİQURASİYASI ======
-const SPLUNK_HOST = "https://192.168.30.181:8089";
-const SPLUNK_USER = "admin";
-const SPLUNK_PASS = "securetech";
 
-// Ransom index adın fərqlidirsə, burda dəyiş
-const RANSOM_INDEX = "ransom";
+const SPLUNK_HOST = process.env.SPLUNK_HOST;
+const SPLUNK_USER = process.env.SPLUNK_USER;
+const SPLUNK_PASS = process.env.SPLUNK_PASS;
 
-// Splunk Alerts bölməsində yaratdığın saved search-in adı
-const ALERT_SAVEDSEARCH = "alert";
 
+const RANSOM_INDEX = process.env.RANSOM_INDEX || "ransom";
+const ALERT_SAVEDSEARCH = process.env.ALERT_SAVEDSEARCH || "alert";
 // self-signed sertifikat üçün
 const httpsAgent = new https.Agent({
   rejectUnauthorized: false,

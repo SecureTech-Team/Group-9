@@ -1,11 +1,8 @@
-// src/assistant/AssistantContext.jsx
 import React, { createContext, useContext, useState } from "react";
 import SecurityAssistantWidget from "./SecurityAssistantWidget";
+import { API_BASE } from "../config";
 
 const AssistantContext = createContext(null);
-
-// 🔗 Backend URL – Logs.js ilə eyni
-const API_BASE = "http://192.168.30.85:5000";
 
 export function AssistantProvider({ children }) {
   const [messages, setMessages] = useState([]);
@@ -28,7 +25,7 @@ export function AssistantProvider({ children }) {
       let data = {};
       try {
         data = await res.json();
-      } catch (e) {
+      } catch {
         data = {};
       }
 
@@ -36,28 +33,27 @@ export function AssistantProvider({ children }) {
         const errText =
           data.reply ||
           `AI server error: HTTP ${res.status}. Backend loglarını yoxla.`;
-        const aiMsg = { role: "assistant", content: errText };
-        setMessages((prev) => [...prev, aiMsg]);
+        setMessages((prev) => [...prev, { role: "assistant", content: errText }]);
         return;
       }
 
-      const aiMsg = {
-        role: "assistant",
-        content: data.reply || "Boş cavab gəldi.",
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: data.reply || "Boş cavab gəldi." },
+      ]);
     } catch (err) {
       console.error("AI request failed:", err);
-      const aiMsg = {
-        role: "assistant",
-        content:
-          "AI serverə ümumiyyətlə çatmaq olmur (network / CORS). Backend URL və şəbəkəni yoxla.",
-      };
-      setMessages((prev) => [...prev, aiMsg]);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "assistant",
+          content:
+            "AI serverə çatmaq olmur (network / CORS). Backend URL və şəbəkəni yoxla.",
+        },
+      ]);
     }
   };
 
-  // ⭐ Chatı tam təmizləmək üçün
   const clearChat = () => {
     setMessages([]);
     setAttachedLog(null);
@@ -68,7 +64,7 @@ export function AssistantProvider({ children }) {
     sendMessage,
     attachedLog,
     setAttachedLog,
-    clearChat,          // <- context-ə əlavə
+    clearChat,
   };
 
   return (
@@ -78,7 +74,7 @@ export function AssistantProvider({ children }) {
         messages={messages}
         onSend={sendMessage}
         attachedLog={attachedLog}
-        onClear={clearChat}   // <- widget-ə prop kimi veririk
+        onClear={clearChat}
       />
     </AssistantContext.Provider>
   );

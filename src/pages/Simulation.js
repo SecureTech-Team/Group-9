@@ -4,7 +4,7 @@ import "../style/simulation.css";
 import "../style/logs.css";
 
 // Victim agent
-const VICTIM_BASE = "http://192.168.30.186:5001";
+const VICTIM_BASE = "http://192.168.40.226:5001";
 
 export default function Simulation() {
   const [showLocalBackups, setShowLocalBackups] = useState(false);

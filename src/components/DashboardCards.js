@@ -1,8 +1,8 @@
 // src/components/DashboardCards.js
 import React, { useEffect, useState } from "react";
 import "../style/dashboard.css";
+import { API_BASE } from "../config";
 
-const API_BASE = "http://192.168.30.85:5000";
 
 const DashboardCards = ({ summary }) => {
   const [endpoints, setEndpoints] = useState([]);

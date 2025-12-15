@@ -4,8 +4,8 @@ import DashboardCards from "../components/DashboardCards";
 import EndpointTable from "../components/EndpointTable";
 import OverviewCharts from "../components/OverviewCharts";
 import "../style/dashboard.css";
+import { API_BASE } from "../config";
 
-const API_BASE = "http://192.168.30.85:5000";
 
 // severity normalize
 function normalizeSeverity(a) {

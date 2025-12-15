@@ -13,7 +13,7 @@ import {
 import "../style/dashboard.css";
 
 // Backend URL
-const API_BASE = "http://192.168.30.85:5000";
+import { API_BASE } from "../config";
 
 // --- helpers ---
 const ipRegex = /\b(\d{1,3}(?:\.\d{1,3}){3})\b/g;
@@ -329,7 +329,7 @@ const OverviewCharts = () => {
               <div className="radial-wrap">
                 <div
                   className="radial-ring"
-                  style={{ ["--p"]: `${Math.round(volumeKpi.ratio * 100)}` }}
+                  style={{ "--p": Math.round(volumeKpi.ratio * 100) }}
                 >
                   <div className="radial-inner">
                     <div className="radial-value">
