@@ -96,3 +96,66 @@
 .mitre-tech-item:hover {
   background: #2d2d48;
 }
+/* ===============================
+   RANSOM INTELLIGENCE (Sidebar)
+   =============================== */
+
+.sidebar-link-danger {
+  position: relative;
+  font-weight: 600;
+}
+
+.sidebar-link-danger::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #ef4444;
+  transform: translateY(-50%);
+  box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
+}
+
+.sidebar-link-danger.active {
+  background: rgba(239, 68, 68, 0.15);
+  border-left: 3px solid #ef4444;
+}
+/* ===== Submenu ===== */
+.sidebar-sub {
+  margin-left: 12px;
+  margin-top: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.sidebar-sublink {
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.sidebar-sublink:hover {
+  background: rgba(99,102,241,0.12);
+  color: var(--text-main);
+}
+
+.sidebar-sublink.active {
+  background: rgba(99,102,241,0.18);
+  color: var(--text-main);
+}
+
+.sidebar-caret {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: 0.7;
+  transition: transform 0.2s ease;
+}
+
+.sidebar-caret.open {
+  transform: rotate(180deg);
+}

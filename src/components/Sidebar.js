@@ -12,18 +12,13 @@ const Sidebar = ({ isOpen }) => {
       <div className="sidebar-title">Ransomware SOC</div>
 
       <nav className="sidebar-links">
-        <Link
-          to="/"
-          className={isActive("/") ? "sidebar-link active" : "sidebar-link"}
-        >
+        <Link to="/" className={isActive("/") ? "sidebar-link active" : "sidebar-link"}>
           Overview
         </Link>
 
         <Link
           to="/endpoints"
-          className={
-            isActive("/endpoints") ? "sidebar-link active" : "sidebar-link"
-          }
+          className={isActive("/endpoints") ? "sidebar-link active" : "sidebar-link"}
         >
           Endpoints
         </Link>
@@ -37,21 +32,28 @@ const Sidebar = ({ isOpen }) => {
 
         <Link
           to="/simulation"
-          className={
-            isActive("/simulation") ? "sidebar-link active" : "sidebar-link"
-          }
+          className={isActive("/simulation") ? "sidebar-link active" : "sidebar-link"}
         >
           Simulation &amp; Restore
         </Link>
 
-        {/* ✅ PLAYBOOKS BUTTON ADDED */}
         <Link
           to="/playbooks"
-          className={
-            isActive("/playbooks") ? "sidebar-link active" : "sidebar-link"
-          }
+          className={isActive("/playbooks") ? "sidebar-link active" : "sidebar-link"}
         >
           Playbooks
+        </Link>
+
+        {/* ✅ NEW — RANSOM INTELLIGENCE */}
+        <Link
+          to="/ransom-intelligence"
+          className={
+            isActive("/ransom-intelligence")
+              ? "sidebar-link active sidebar-link-danger"
+              : "sidebar-link sidebar-link-danger"
+          }
+        >
+          🧠 Ransom Intelligence
         </Link>
       </nav>
 

@@ -19,6 +19,7 @@ import Login from "./pages/Login";
 
 import "./App.css";
 import { ThemeProvider, useTheme } from "./theme/ThemeContext";
+import RansomIntelligence from "./pages/RansomIntelligence";
 
 import { AuthProvider } from "./auth/AuthContext";
 import ProtectedRoute from "./auth/ProtectedRoute";
@@ -54,6 +55,8 @@ function AppShell() {
             <Route path="/endpoints" element={<Endpoints />} />
             <Route path="/simulation" element={<Simulation />} />
             <Route path="/playbooks" element={<PlaybookPage />} />
+            <Route path="/ransom-intelligence" element={<RansomIntelligence />} />
+
           </Routes>
         </main>
       </div>

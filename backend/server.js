@@ -1117,6 +1117,55 @@ app.post("/api/simulation/trigger", async (req, res) => {
     });
   }
 });
+// ====== RANSOMWARE GLOBAL INTELLIGENCE ======
+const RANSOM_LIVE_BASE =
+  process.env.RANSOM_LIVE_BASE || "https://api.ransomware.live/v2";
+const RANSOM_INTEL_REFRESH_MS =
+  Number(process.env.RANSOM_INTEL_REFRESH_MS || 60 * 60 * 1000);
+
+let ransomIntelCache = {
+  ok: false,
+  updatedAt: null,
+  recentVictims: [],
+  error: null,
+};
+
+async function refreshRansomIntel() {
+  try {
+    const resp = await axios.get(`${RANSOM_LIVE_BASE}/recentvictims`, {
+      timeout: 15000,
+    });
+
+    ransomIntelCache = {
+      ok: true,
+      updatedAt: new Date().toISOString(),
+      recentVictims: resp.data || [],
+      error: null,
+    };
+
+    console.log("🧠 Ransom Intelligence refreshed");
+  } catch (err) {
+    ransomIntelCache.ok = false;
+    ransomIntelCache.error = err.message;
+    console.error("❌ Ransom Intel error:", err.message);
+  }
+}
+
+// start + hourly refresh
+refreshRansomIntel();
+setInterval(refreshRansomIntel, RANSOM_INTEL_REFRESH_MS);
+
+// API → frontend
+app.get("/api/ransom-intelligence", (req, res) => {
+  const limit = Number(req.query.limit || 20);
+
+  res.json({
+    ok: ransomIntelCache.ok,
+    updatedAt: ransomIntelCache.updatedAt,
+    victims: ransomIntelCache.recentVictims.slice(0, limit),
+  });
+});
+
 
 // ====== Bütün victim agentları yoxla ======
 app.get("/api/victims/check", async (req, res) => {
