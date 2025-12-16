@@ -69,8 +69,7 @@ Lab VMs: Backend + Victim(s)
 2. Installation
 bash
 # Clone repository
-git clone https://github.com/nine-inch-nails/ransomguard.git
-cd ransomguard
+git clone https://github.com/SecureTech-Team/Group-9.git
 
 # Install dependencies
 npm install

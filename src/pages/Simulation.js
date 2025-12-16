@@ -818,9 +818,9 @@ export default function Simulation() {
                   <h3>📁 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Backups ({getVictimDisplay()})</h3>
                   <p>Auto-created before encryption + manual backups</p>
                 </div>
-                <button className="backup-close-btn" onClick={() => setShowVictimBackups(false)}>
+                {/* <button className="backup-close-btn" onClick={() => setShowVictimBackups(false)}>
                   Close
-                </button>
+                </button> */}
               </div>
 
               {victimBackups.length === 0 ? (
@@ -902,12 +902,12 @@ export default function Simulation() {
 
               <div className="backup-stats">
                 <span>Total: {victimBackups.length} backups on {getVictimDisplay()}</span>
-                <button 
+                {/* <button 
                   className="sim-btn sim-btn-small"
                   onClick={fetchVictimBackups}
                 >
                   Refresh
-                </button>
+                </button> */}
               </div>
             </div>
           )}
@@ -920,9 +920,9 @@ export default function Simulation() {
                   <h3>📋 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Logs</h3>
                   <p>Activity logs from {getVictimDisplay()}</p>
                 </div>
-                <button className="backup-close-btn" onClick={() => setShowLogs(false)}>
+                {/* <button className="backup-close-btn" onClick={() => setShowLogs(false)}>
                   Close
-                </button>
+                </button> */}
               </div>
 
               <div className="logs-list">
@@ -954,9 +954,9 @@ export default function Simulation() {
                   <h3>🧠 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Memory Dumps</h3>
                   <p>Memory captures from {getVictimDisplay()}</p>
                 </div>
-                <button className="backup-close-btn" onClick={() => setShowMemoryDumps(false)}>
+                {/* <button className="backup-close-btn" onClick={() => setShowMemoryDumps(false)}>
                   Close
-                </button>
+                </button> */}
               </div>
 
               <div className="dumps-list">
