@@ -3,8 +3,8 @@ import React, { useState, useEffect } from "react";
 import "../style/simulation.css";
 import "../style/logs.css";
 
-// Victim agent
-const VICTIM_BASE = "http://192.168.40.226:5001";
+// Server base URL (proxy server)
+const SERVER_BASE = "http://localhost:5000"; // veya proxy server'ınızın adresi
 
 export default function Simulation() {
   const [showLocalBackups, setShowLocalBackups] = useState(false);
@@ -23,40 +23,63 @@ export default function Simulation() {
   const [victimStatus, setVictimStatus] = useState(null);
 
   // Settings
+  const [selectedVictim, setSelectedVictim] = useState("windows");
   const [targetFolder, setTargetFolder] = useState(
     "C:\\Users\\sanan\\Desktop\\Ransomware_Kill_Dumps"
   );
   const [autoBackup, setAutoBackup] = useState(true);
   const [captureMemory, setCaptureMemory] = useState(true);
 
+  // Victim options
+  const [victimOptions, setVictimOptions] = useState([
+    { value: "windows", label: "🖥️ Windows Victim (192.168.30.186)" },
+    { value: "linux", label: "🐧 Linux Victim (192.168.30.191)" }
+  ]);
+
   // Last summary
   const [lastSimulation, setLastSimulation] = useState(null);
   const [timelineEvents, setTimelineEvents] = useState([]);
 
+  // Victim IP gösterimi için helper
+  const getVictimDisplay = () => {
+    return selectedVictim === 'windows' 
+      ? "192.168.30.186 (Windows)" 
+      : "192.168.30.191 (Linux)";
+  };
+
+  // Victim tipi değiştiğinde target folder'ı güncelle
+  useEffect(() => {
+    if (selectedVictim === 'windows') {
+      setTargetFolder("C:\\Users\\sanan\\Desktop\\Ransomware_Kill_Dumps");
+    } else {
+      setTargetFolder("/home/user/Ransomware_Kill_Dumps");
+    }
+  }, [selectedVictim]);
+
   // =========================
-  // Fetch victim data
+  // Fetch victim data (type parametresi ile)
   // =========================
   const fetchVictimStatus = async () => {
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/status`);
+      const res = await fetch(`${SERVER_BASE}/api/victim/status?type=${selectedVictim}`);
       const data = await res.json();
       setVictimStatus(data);
       
       // Add timeline event
-      addTimelineEvent("✅ Victim agent connected", "success");
+      addTimelineEvent(`✅ ${getVictimDisplay()} agent connected`, "success");
     } catch (e) {
       console.error("fetchVictimStatus error:", e);
-      addTimelineEvent("❌ Victim agent connection failed", "error");
+      addTimelineEvent(`❌ ${getVictimDisplay()} connection failed`, "error");
     }
   };
 
   const fetchVictimBackups = async () => {
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/backups`);
+      const res = await fetch(`${SERVER_BASE}/api/victim/backups?type=${selectedVictim}`);
       const data = await res.json();
       if (data.success) {
         setVictimBackups(data.backups || []);
-        addTimelineEvent(`📊 Loaded ${data.backups?.length || 0} backups`, "info");
+        addTimelineEvent(`📊 Loaded ${data.backups?.length || 0} backups from ${getVictimDisplay()}`, "info");
       }
     } catch (e) {
       console.error("fetchVictimBackups error:", e);
@@ -65,7 +88,7 @@ export default function Simulation() {
 
   const fetchVictimLogs = async () => {
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/logs?count=80`);
+      const res = await fetch(`${SERVER_BASE}/api/victim/logs?type=${selectedVictim}&count=80`);
       const data = await res.json();
       if (data.success) setVictimLogs(data.logs || []);
     } catch (e) {
@@ -75,7 +98,7 @@ export default function Simulation() {
 
   const fetchMemoryDumps = async () => {
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/memory-dumps`);
+      const res = await fetch(`${SERVER_BASE}/api/victim/memory-dumps?type=${selectedVictim}`);
       const data = await res.json();
       if (data.success) setMemoryDumps(data.dumps || []);
     } catch (e) {
@@ -95,7 +118,7 @@ export default function Simulation() {
   };
 
   // =========================
-  // ENCRYPTION
+  // ENCRYPTION (DÜZƏLİŞ EDİLMİŞ - backup öncəsi yoxlama ilə)
   // =========================
   const handleEncryptClick = async () => {
     if (!targetFolder) {
@@ -105,38 +128,53 @@ export default function Simulation() {
 
     setIsLoading(true);
     setIsLoadingAction("encrypt");
-    addTimelineEvent(`🔒 Starting encryption: ${targetFolder}`, "warning");
+    addTimelineEvent(`🔒 Starting encryption on ${getVictimDisplay()}: ${targetFolder}`, "warning");
 
     try {
-      // Check if folder exists by trying to create a test backup first
-      const testRes = await fetch(`${VICTIM_BASE}/api/backups/create`, {
+      // 1. ƏVVƏLCƏ backup yarat (əgər autoBackup aktivdirsə)
+      let backupResult = null;
+      if (autoBackup) {
+        try {
+          addTimelineEvent("💾 Creating pre-encryption backup...", "info");
+          
+          const backupRes = await fetch(`${SERVER_BASE}/api/victim/backups/create`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+              targetFolder, 
+              backupType: "pre_encryption",
+              type: selectedVictim
+            })
+          });
+          
+          backupResult = await backupRes.json();
+          
+          if (backupResult.success) {
+            addTimelineEvent(`✅ Backup created: ${backupResult.backup?.filename || 'unknown'}`, "success");
+          } else {
+            addTimelineEvent(`⚠️ Backup creation failed: ${backupResult.error || 'unknown'}`, "warning");
+          }
+        } catch (backupError) {
+          addTimelineEvent(`⚠️ Backup error: ${backupError.message}`, "warning");
+        }
+      }
+
+      // 2. Şifrələməni başlat
+      addTimelineEvent("🔐 Starting encryption process...", "info");
+
+      const res = await fetch(`${SERVER_BASE}/api/victim/encrypt`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
-          targetFolder, 
-          backupType: "test_before_encryption" 
+          targetFolder,
+          type: selectedVictim
         })
-      });
-      
-      const testData = await testRes.json();
-      
-      if (!testData.success) {
-        throw new Error(`Folder check failed: ${testData.error || 'Folder may not exist'}`);
-      }
-
-      // Now proceed with encryption
-      addTimelineEvent("✅ Pre-check passed, starting encryption...", "info");
-
-      const res = await fetch(`${VICTIM_BASE}/api/ransomware/encrypt`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetFolder })
       });
 
       const data = await res.json();
 
       if (data.success) {
-        const successMsg = `✅ Encrypted ${data.encryptedFiles || 0} files in ${targetFolder}`;
+        const successMsg = `✅ Encrypted ${data.encryptedFiles || 0} files on ${getVictimDisplay()} in ${targetFolder}`;
         setUiNotice({ type: "success", text: successMsg });
         addTimelineEvent(successMsg, "success");
         
@@ -145,10 +183,11 @@ export default function Simulation() {
           encryptedFiles: data.encryptedFiles || 0,
           restoredFiles: 0,
           success: true,
-          victimIp: "192.168.30.186",
+          victimIp: data.victimIp,
+          victimType: selectedVictim,
           keyLocation: data.keyLocation,
           timestamp: new Date().toISOString(),
-          backupInfo: data.backup
+          backupInfo: backupResult?.backup || data.backup
         });
 
         // Refresh data
@@ -156,7 +195,7 @@ export default function Simulation() {
         fetchVictimLogs();
         fetchMemoryDumps();
       } else {
-        const errorMsg = `❌ Encryption failed: ${data.error || 'Unknown error'}`;
+        const errorMsg = `❌ Encryption failed on ${getVictimDisplay()}: ${data.error || 'Unknown error'}`;
         setUiNotice({ type: "error", text: errorMsg });
         addTimelineEvent(errorMsg, "error");
         
@@ -165,13 +204,14 @@ export default function Simulation() {
           encryptedFiles: 0,
           restoredFiles: 0,
           success: false,
-          victimIp: "192.168.30.186",
+          victimIp: getVictimDisplay(),
+          victimType: selectedVictim,
           error: data.error,
           timestamp: new Date().toISOString()
         });
       }
     } catch (error) {
-      const errorMsg = `❌ Encryption error: ${error.message}`;
+      const errorMsg = `❌ Encryption error on ${getVictimDisplay()}: ${error.message}`;
       setUiNotice({ type: "error", text: errorMsg });
       addTimelineEvent(errorMsg, "error");
       console.error("Encryption error:", error);
@@ -192,19 +232,22 @@ export default function Simulation() {
 
     setIsLoading(true);
     setIsLoadingAction("decrypt");
-    addTimelineEvent(`🔓 Starting decryption: ${targetFolder}`, "info");
+    addTimelineEvent(`🔓 Starting decryption on ${getVictimDisplay()}: ${targetFolder}`, "info");
 
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/ransomware/decrypt`, {
+      const res = await fetch(`${SERVER_BASE}/api/victim/decrypt`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetFolder })
+        body: JSON.stringify({ 
+          targetFolder,
+          type: selectedVictim
+        })
       });
 
       const data = await res.json();
 
       if (data.success) {
-        const successMsg = `✅ Decrypted ${data.decryptedFiles || 0} files in ${targetFolder}`;
+        const successMsg = `✅ Decrypted ${data.decryptedFiles || 0} files on ${getVictimDisplay()} in ${targetFolder}`;
         setUiNotice({ type: "success", text: successMsg });
         addTimelineEvent(successMsg, "success");
         
@@ -213,6 +256,8 @@ export default function Simulation() {
           folder: targetFolder,
           restoredFiles: data.decryptedFiles || 0,
           success: true,
+          victimIp: data.victimIp,
+          victimType: selectedVictim,
           timestamp: new Date().toISOString()
         }));
 
@@ -220,7 +265,7 @@ export default function Simulation() {
         fetchVictimLogs();
         fetchMemoryDumps();
       } else {
-        const errorMsg = `❌ Decryption failed: ${data.error || 'Unknown error'}`;
+        const errorMsg = `❌ Decryption failed on ${getVictimDisplay()}: ${data.error || 'Unknown error'}`;
         setUiNotice({ type: "error", text: errorMsg });
         addTimelineEvent(errorMsg, "error");
         
@@ -229,13 +274,14 @@ export default function Simulation() {
           encryptedFiles: 0,
           restoredFiles: 0,
           success: false,
-          victimIp: "192.168.30.186",
+          victimIp: getVictimDisplay(),
+          victimType: selectedVictim,
           error: data.error,
           timestamp: new Date().toISOString()
         });
       }
     } catch (error) {
-      const errorMsg = `❌ Decryption error: ${error.message}`;
+      const errorMsg = `❌ Decryption error on ${getVictimDisplay()}: ${error.message}`;
       setUiNotice({ type: "error", text: errorMsg });
       addTimelineEvent(errorMsg, "error");
       console.error("Decryption error:", error);
@@ -250,7 +296,7 @@ export default function Simulation() {
   // =========================
   const handleDownloadBackup = async (backup) => {
     try {
-      const url = `${VICTIM_BASE}/api/backups/download/${encodeURIComponent(backup.name)}`;
+      const url = `${SERVER_BASE}/api/victim/backups/download/${encodeURIComponent(backup.name)}?type=${selectedVictim}`;
       
       // Create hidden link
       const link = document.createElement('a');
@@ -260,26 +306,26 @@ export default function Simulation() {
       link.click();
       document.body.removeChild(link);
 
-      setUiNotice({ type: "success", text: `⬇️ Downloading: ${backup.name}` });
-      addTimelineEvent(`⬇️ Started download: ${backup.name}`, "info");
+      setUiNotice({ type: "success", text: `⬇️ Downloading from ${getVictimDisplay()}: ${backup.name}` });
+      addTimelineEvent(`⬇️ Started download from ${getVictimDisplay()}: ${backup.name}`, "info");
     } catch (e) {
       setUiNotice({ type: "error", text: `Download failed: ${e.message}` });
     }
   };
 
   const handleDeleteBackup = async (backup) => {
-    if (!window.confirm(`Delete backup "${backup.name}"?`)) return;
+    if (!window.confirm(`Delete backup "${backup.name}" from ${getVictimDisplay()}?`)) return;
     
     try {
       const res = await fetch(
-        `${VICTIM_BASE}/api/backups/${encodeURIComponent(backup.name)}`,
+        `${SERVER_BASE}/api/victim/backups/${encodeURIComponent(backup.name)}?type=${selectedVictim}`,
         { method: "DELETE" }
       );
       const data = await res.json();
       
       if (data.success) {
-        setUiNotice({ type: "success", text: `🗑️ Deleted: ${backup.name}` });
-        addTimelineEvent(`🗑️ Deleted backup: ${backup.name}`, "warning");
+        setUiNotice({ type: "success", text: `🗑️ Deleted from ${getVictimDisplay()}: ${backup.name}` });
+        addTimelineEvent(`🗑️ Deleted backup from ${getVictimDisplay()}: ${backup.name}`, "warning");
         fetchVictimBackups();
       } else {
         setUiNotice({
@@ -292,17 +338,25 @@ export default function Simulation() {
     }
   };
 
-  // ✅ Restore to ORIGINAL folder
+  // ✅ Restore to ORIGINAL folder (DÜZƏLİŞ EDİLMİŞ)
   const handleRestoreFromBackup = async (backup) => {
     try {
       setIsLoading(true);
-      setUiNotice({ type: "info", text: `🔄 Restoring: ${backup.name} ...` });
-      addTimelineEvent(`🔄 Starting restore: ${backup.name}`, "info");
+      setUiNotice({ type: "info", text: `🔄 Restoring from ${getVictimDisplay()}: ${backup.name} ...` });
+      addTimelineEvent(`🔄 Starting restore from ${getVictimDisplay()}: ${backup.name}`, "info");
 
-      const res = await fetch(`${VICTIM_BASE}/api/backups/restore-original`, {
+      // Əvvəlcə backup metadata-sını al
+      const backupInfo = victimBackups.find(b => b.name === backup.name);
+      const originalFolder = backupInfo?.targetFolder || targetFolder;
+
+      const res = await fetch(`${SERVER_BASE}/api/victim/backups/restore`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ backupFilename: backup.name }),
+        body: JSON.stringify({ 
+          backupFilename: backup.name,
+          restoreFolder: originalFolder,
+          type: selectedVictim
+        }),
       });
 
       const data = await res.json();
@@ -310,17 +364,18 @@ export default function Simulation() {
       if (data.success) {
         setUiNotice({
           type: "success",
-          text: `✅ Restored ${data.restoredFiles} files to: ${data.restoreFolder}`
+          text: `✅ Restored ${data.restoredFiles || 0} files on ${getVictimDisplay()} to: ${originalFolder}`
         });
         
-        addTimelineEvent(`✅ Restored ${data.restoredFiles} files to original folder`, "success");
+        addTimelineEvent(`✅ Restored ${data.restoredFiles || 0} files on ${getVictimDisplay()} to ${originalFolder}`, "success");
 
         setLastSimulation({
-          folder: data.restoreFolder,
+          folder: originalFolder,
           encryptedFiles: lastSimulation?.encryptedFiles || 0,
           restoredFiles: data.restoredFiles || 0,
           success: true,
-          victimIp: "192.168.30.186",
+          victimIp: getVictimDisplay(),
+          victimType: selectedVictim,
           backupInfo: { filename: backup.name },
           timestamp: new Date().toISOString(),
         });
@@ -332,13 +387,13 @@ export default function Simulation() {
       } else {
         setUiNotice({
           type: "error",
-          text: `❌ Restore failed: ${data.error || "unknown"}`
+          text: `❌ Restore failed on ${getVictimDisplay()}: ${data.error || "unknown"}`
         });
-        addTimelineEvent(`❌ Restore failed: ${data.error}`, "error");
+        addTimelineEvent(`❌ Restore failed on ${getVictimDisplay()}: ${data.error}`, "error");
       }
     } catch (e) {
       setUiNotice({ type: "error", text: `Restore failed: ${e.message}` });
-      addTimelineEvent(`❌ Restore error: ${e.message}`, "error");
+      addTimelineEvent(`❌ Restore error on ${getVictimDisplay()}: ${e.message}`, "error");
     } finally {
       setIsLoading(false);
     }
@@ -346,8 +401,11 @@ export default function Simulation() {
 
   // ✅ Restore to SPECIFIC folder
   const handleRestoreToFolder = async (backup) => {
-    const folder = prompt("Enter restore folder path:", 
-      "C:\\Users\\sanan\\Desktop\\Restored_Files");
+    const defaultFolder = selectedVictim === 'windows' 
+      ? "C:\\Users\\sanan\\Desktop\\Restored_Files"
+      : "/home/user/Restored_Files";
+    
+    const folder = prompt(`Enter restore folder path on ${selectedVictim}:`, defaultFolder);
     
     if (!folder) return;
     
@@ -356,12 +414,13 @@ export default function Simulation() {
       setUiNotice({ type: "info", text: `🔄 Restoring to: ${folder} ...` });
       addTimelineEvent(`🔄 Starting restore to: ${folder}`, "info");
 
-      const res = await fetch(`${VICTIM_BASE}/api/backups/restore`, {
+      const res = await fetch(`${SERVER_BASE}/api/victim/backups/restore`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           backupFilename: backup.name,
-          restoreFolder: folder 
+          restoreFolder: folder,
+          type: selectedVictim
         }),
       });
 
@@ -370,17 +429,18 @@ export default function Simulation() {
       if (data.success) {
         setUiNotice({
           type: "success",
-          text: `✅ Restored ${data.restoredFiles} files to: ${folder}`
+          text: `✅ Restored ${data.restoredFiles || 0} files to: ${folder}`
         });
         
-        addTimelineEvent(`✅ Restored ${data.restoredFiles} files to ${folder}`, "success");
+        addTimelineEvent(`✅ Restored ${data.restoredFiles || 0} files to ${folder}`, "success");
 
         setLastSimulation({
           folder: folder,
           encryptedFiles: lastSimulation?.encryptedFiles || 0,
           restoredFiles: data.restoredFiles || 0,
           success: true,
-          victimIp: "192.168.30.186",
+          victimIp: getVictimDisplay(),
+          victimType: selectedVictim,
           backupInfo: { filename: backup.name },
           timestamp: new Date().toISOString(),
         });
@@ -413,12 +473,13 @@ export default function Simulation() {
     addTimelineEvent(`💾 Creating manual backup: ${targetFolder}`, "info");
 
     try {
-      const res = await fetch(`${VICTIM_BASE}/api/backups/create`, {
+      const res = await fetch(`${SERVER_BASE}/api/victim/backups/create`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ 
           targetFolder,
-          backupType: "manual_backup"
+          backupType: "manual_backup",
+          type: selectedVictim
         }),
       });
 
@@ -427,16 +488,16 @@ export default function Simulation() {
       if (data.success) {
         setUiNotice({
           type: "success",
-          text: `✅ Backup created: ${data.backup?.filename}`
+          text: `✅ Backup created on ${getVictimDisplay()}: ${data.backup?.filename || 'unknown'}`
         });
         
-        addTimelineEvent(`✅ Backup created: ${data.backup?.filename}`, "success");
+        addTimelineEvent(`✅ Backup created on ${getVictimDisplay()}: ${data.backup?.filename || 'unknown'}`, "success");
         fetchVictimBackups();
         fetchVictimLogs();
       } else {
         setUiNotice({
           type: "error",
-          text: `❌ Backup failed: ${data.error || "unknown"}`
+          text: `❌ Backup failed on ${getVictimDisplay()}: ${data.error || "unknown"}`
         });
       }
     } catch (e) {
@@ -445,6 +506,24 @@ export default function Simulation() {
       setIsLoading(false);
     }
   };
+
+  // =========================
+  // Victim değiştiğinde verileri yenile
+  // =========================
+  useEffect(() => {
+    const refreshData = async () => {
+      await fetchVictimStatus();
+      await fetchVictimBackups();
+      await fetchVictimLogs();
+      await fetchMemoryDumps();
+      
+      addTimelineEvent(`🔄 Switched to ${getVictimDisplay()}`, "info");
+    };
+
+    if (selectedVictim) {
+      refreshData();
+    }
+  }, [selectedVictim]);
 
   // =========================
   // Init
@@ -483,10 +562,27 @@ export default function Simulation() {
         <p>
           Complete simulation with Encryption, Decryption, Backup & Restore workflow
         </p>
+        
+        {/* Victim selection dropdown */}
+        <div className="victim-selector">
+          <label>🎯 Select Victim Machine:</label>
+          <select 
+            value={selectedVictim}
+            onChange={(e) => setSelectedVictim(e.target.value)}
+            className="victim-select"
+          >
+            {victimOptions.map(option => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
         {victimStatus && (
           <div className="status-badge">
             <span className={`status-dot ${victimStatus.status === 'online' ? 'online' : 'offline'}`}></span>
-            Victim Agent: {victimStatus.status.toUpperCase()} | Port: {victimStatus.port}
+            {getVictimDisplay()} | Status: {victimStatus.status?.toUpperCase() || 'UNKNOWN'} | Port: {victimStatus.port || '5001'}
           </div>
         )}
       </header>
@@ -508,17 +604,33 @@ export default function Simulation() {
             <h2>🕹️ Simulation Controls</h2>
 
             <div className="sim-input-group">
+              {/* Victim info */}
+              <div className="victim-info">
+                <div className="victim-info-item">
+                  <strong>Selected Victim:</strong> {getVictimDisplay()}
+                </div>
+                <div className="victim-info-item">
+                  <strong>Python Status:</strong> 
+                  <span className={victimStatus?.python?.status === 'READY' ? 'status-good' : 'status-bad'}>
+                    {victimStatus?.python?.status || 'Checking...'}
+                  </span>
+                </div>
+              </div>
+
               <div className="sim-input-single">
                 <div className="sim-input-field">
-                  <label>🎯 Target Folder (Victim Machine):</label>
+                  <label>🎯 Target Folder (on {selectedVictim === 'windows' ? 'Windows' : 'Linux'}):</label>
                   <input
                     type="text"
                     value={targetFolder}
                     onChange={(e) => setTargetFolder(e.target.value)}
-                    placeholder="C:\\path\\to\\folder"
+                    placeholder={selectedVictim === 'windows' ? "C:\\path\\to\\folder" : "/home/user/folder"}
                     className="sim-input sim-input-large"
                   />
-                  <div className="sim-input-hint">Full path on victim (192.168.30.186)</div>
+                  <div className="sim-input-hint">
+                    Full path on victim machine
+                    {selectedVictim === 'windows' ? ' (e.g., C:\\Users\\...) ' : ' (e.g., /home/user/...)'}
+                  </div>
                 </div>
               </div>
 
@@ -547,7 +659,9 @@ export default function Simulation() {
 
               <div className="sim-folder-info">
                 <div className="sim-folder-warning">
-                  ⚠️ Default folder: Desktop\Ransomware_Kill_Dumps (create this folder on victim)
+                  {selectedVictim === 'windows' 
+                    ? "⚠️ Default Windows folder: Desktop\\Ransomware_Kill_Dumps"
+                    : "⚠️ Default Linux folder: /home/user/Ransomware_Kill_Dumps"}
                 </div>
               </div>
             </div>
@@ -558,7 +672,7 @@ export default function Simulation() {
                 onClick={handleEncryptClick}
                 disabled={isLoading}
               >
-                {isLoading && isLoadingAction === "encrypt" ? "🔄 Encrypting..." : "🔒 Encrypt Folder"}
+                {isLoading && isLoadingAction === "encrypt" ? "🔄 Encrypting..." : `🔒 Encrypt on ${selectedVictim === 'windows' ? 'Windows' : 'Linux'}`}
               </button>
 
               <button
@@ -566,7 +680,7 @@ export default function Simulation() {
                 onClick={handleDecryptClick}
                 disabled={isLoading}
               >
-                {isLoading && isLoadingAction === "decrypt" ? "🔄 Decrypting..." : "🔓 Decrypt Folder"}
+                {isLoading && isLoadingAction === "decrypt" ? "🔄 Decrypting..." : `🔓 Decrypt on ${selectedVictim === 'windows' ? 'Windows' : 'Linux'}`}
               </button>
 
               <button
@@ -586,7 +700,7 @@ export default function Simulation() {
                   setShowVictimBackups(!showVictimBackups);
                 }}
               >
-                💾 Victim Backups ({victimBackups.length})
+                💾 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Backups ({victimBackups.length})
               </button>
 
               <button
@@ -596,7 +710,7 @@ export default function Simulation() {
                   setShowLogs(!showLogs);
                 }}
               >
-                📋 Logs ({victimLogs.length})
+                📋 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Logs ({victimLogs.length})
               </button>
 
               <button
@@ -606,19 +720,25 @@ export default function Simulation() {
                   setShowMemoryDumps(!showMemoryDumps);
                 }}
               >
-                🧠 Memory ({memoryDumps.length})
+                🧠 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Memory ({memoryDumps.length})
               </button>
 
               <button
                 className="sim-btn sim-btn-secondary"
-                onClick={() => setShowLocalBackups(!showLocalBackups)}
+                onClick={() => {
+                  fetchVictimStatus();
+                  fetchVictimBackups();
+                  fetchVictimLogs();
+                  fetchMemoryDumps();
+                  addTimelineEvent(`🔄 Refreshed all data from ${getVictimDisplay()}`, "info");
+                }}
               >
                 🔄 Refresh All
               </button>
             </div>
 
             <p className="sim-note">
-              💡 Note: All operations happen on victim machine ({VICTIM_BASE})
+              💡 Note: All operations happen on selected victim machine ({getVictimDisplay()})
             </p>
           </div>
 
@@ -628,7 +748,14 @@ export default function Simulation() {
 
             <div className="sim-summary-grid">
               <div className="sim-summary-item">
-                <span className="sim-summary-label">🎯 Target Folder:</span>{" "}
+                <span className="sim-summary-label">🎯 Target Victim:</span>{" "}
+                <span className="sim-summary-value sim-summary-folder">
+                  {lastSimulation?.victimType === 'windows' ? 'Windows' : 'Linux'} ({lastSimulation?.victimIp || getVictimDisplay()})
+                </span>
+              </div>
+
+              <div className="sim-summary-item">
+                <span className="sim-summary-label">📁 Target Folder:</span>{" "}
                 <span className="sim-summary-value sim-summary-folder">
                   {lastSimulation?.folder || targetFolder}
                 </span>
@@ -662,13 +789,6 @@ export default function Simulation() {
               )}
 
               <div className="sim-summary-item">
-                <span className="sim-summary-label">🖥️ Victim:</span>{" "}
-                <span className="sim-summary-value">
-                  {lastSimulation?.victimIp || "192.168.30.186"}
-                </span>
-              </div>
-
-              <div className="sim-summary-item">
                 <span className="sim-summary-label">📅 Time:</span>{" "}
                 <span className="sim-summary-value">
                   {lastSimulation?.timestamp
@@ -695,7 +815,7 @@ export default function Simulation() {
             <div className="backup-card victim-backups">
               <div className="backup-card-header">
                 <div>
-                  <h3>📁 Victim Backups (192.168.30.186)</h3>
+                  <h3>📁 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Backups ({getVictimDisplay()})</h3>
                   <p>Auto-created before encryption + manual backups</p>
                 </div>
                 <button className="backup-close-btn" onClick={() => setShowVictimBackups(false)}>
@@ -704,7 +824,7 @@ export default function Simulation() {
               </div>
 
               {victimBackups.length === 0 ? (
-                <div className="backup-status">No backups found on victim machine.</div>
+                <div className="backup-status">No backups found on {getVictimDisplay()}.</div>
               ) : (
                 <div className="backup-table-wrapper">
                   <table className="backup-table">
@@ -730,15 +850,15 @@ export default function Simulation() {
                               <div className="backup-folder" title={backup.targetFolder}>
                                 {backup.targetFolder?.length > 30
                                   ? backup.targetFolder.substring(0, 30) + "..."
-                                  : backup.targetFolder}
+                                  : backup.targetFolder || 'Unknown folder'}
                               </div>
                             </div>
                           </td>
-                          <td>{backup.sizeFormatted}</td>
-                          <td>{new Date(backup.timestamp).toLocaleTimeString()}</td>
+                          <td>{backup.sizeFormatted || 'Unknown'}</td>
+                          <td>{backup.timestamp ? new Date(backup.timestamp).toLocaleTimeString() : 'Unknown'}</td>
                           <td>
                             <span className={`backup-type-tag ${backup.backupType}`}>
-                              {backup.backupType}
+                              {backup.backupType || 'unknown'}
                             </span>
                           </td>
                           <td>
@@ -781,7 +901,7 @@ export default function Simulation() {
               )}
 
               <div className="backup-stats">
-                <span>Total: {victimBackups.length} backups</span>
+                <span>Total: {victimBackups.length} backups on {getVictimDisplay()}</span>
                 <button 
                   className="sim-btn sim-btn-small"
                   onClick={fetchVictimBackups}
@@ -797,8 +917,8 @@ export default function Simulation() {
             <div className="backup-card logs-panel">
               <div className="backup-card-header">
                 <div>
-                  <h3>📋 Victim Logs</h3>
-                  <p>Activity logs from victim machine</p>
+                  <h3>📋 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Logs</h3>
+                  <p>Activity logs from {getVictimDisplay()}</p>
                 </div>
                 <button className="backup-close-btn" onClick={() => setShowLogs(false)}>
                   Close
@@ -808,8 +928,8 @@ export default function Simulation() {
               <div className="logs-list">
                 {victimLogs.slice(0, 50).map((log, idx) => (
                   <div key={idx} className={`log-entry log-${(log.level || "info").toLowerCase()}`}>
-                    <div className="log-time">{new Date(log.timestamp).toLocaleTimeString()}</div>
-                    <div className="log-level">{log.level}</div>
+                    <div className="log-time">{log.timestamp ? new Date(log.timestamp).toLocaleTimeString() : 'Unknown'}</div>
+                    <div className="log-level">{log.level?.toUpperCase() || 'INFO'}</div>
                     <div className="log-message">{log.message}</div>
 
                     {log.data && Object.keys(log.data).length > 0 && (
@@ -831,8 +951,8 @@ export default function Simulation() {
             <div className="backup-card memory-dumps-panel">
               <div className="backup-card-header">
                 <div>
-                  <h3>🧠 Memory Dumps</h3>
-                  <p>Memory captures from victim</p>
+                  <h3>🧠 {selectedVictim === 'windows' ? 'Windows' : 'Linux'} Memory Dumps</h3>
+                  <p>Memory captures from {getVictimDisplay()}</p>
                 </div>
                 <button className="backup-close-btn" onClick={() => setShowMemoryDumps(false)}>
                   Close
@@ -843,15 +963,15 @@ export default function Simulation() {
                 {memoryDumps.map((dump, idx) => (
                   <div key={dump.id || idx} className="dump-entry">
                     <div className="dump-header">
-                      <span className="dump-name">{dump.filename}</span>
-                      <span className="dump-size">{dump.sizeFormatted}</span>
+                      <span className="dump-name">{dump.filename || `dump_${idx + 1}`}</span>
+                      <span className="dump-size">{dump.sizeFormatted || 'Unknown size'}</span>
                     </div>
                     <div className="dump-meta">
-                      <span>Time: {new Date(dump.timestamp).toLocaleString()}</span>
+                      <span>Time: {dump.timestamp ? new Date(dump.timestamp).toLocaleString() : 'Unknown'}</span>
                       <span className="dump-process">{dump.processName || 'unknown'}</span>
                     </div>
                     <div className="dump-preview">
-                      <pre>{dump.content?.substring(0, 200)}...</pre>
+                      <pre>{dump.content?.substring(0, 200) || 'No content available'}...</pre>
                     </div>
                   </div>
                 ))}
@@ -918,7 +1038,7 @@ export default function Simulation() {
             
             {victimStatus?.python && (
               <div className="python-status">
-                <h4>🐍 Python Status</h4>
+                <h4>🐍 Python Status on {getVictimDisplay()}</h4>
                 <div className="status-item">
                   <span>Python:</span>
                   <span className={victimStatus.python.available ? "status-good" : "status-bad"}>

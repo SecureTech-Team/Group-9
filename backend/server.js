@@ -9,21 +9,23 @@ const { URLSearchParams } = require("url");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-const VICTIM_IP = process.env.VICTIM_IP;
+
+// ====== ENV KONFİQURASİYASI ======
+const VICTIM_IP_WINDOWS = process.env.VICTIM_IP_WINDOWS || "192.168.30.186";
+const VICTIM_IP_LINUX = process.env.VICTIM_IP_LINUX || "192.168.30.191";
 const VICTIM_PORT = process.env.VICTIM_PORT || 5001;
+
+// Splunk konfiqurasiyası
+const SPLUNK_HOST = process.env.SPLUNK_HOST;
+const SPLUNK_USER = process.env.SPLUNK_USER;
+const SPLUNK_PASS = process.env.SPLUNK_PASS;
+const RANSOM_INDEX = process.env.RANSOM_INDEX || "ransom";
+const ALERT_SAVEDSEARCH = process.env.ALERT_SAVEDSEARCH || "alert";
+
 const app = express();
 app.use(cors());
 app.use(express.json()); // JSON body üçün
 
-// ====== SPLUNK KONFİQURASİYASI ======
-
-const SPLUNK_HOST = process.env.SPLUNK_HOST;
-const SPLUNK_USER = process.env.SPLUNK_USER;
-const SPLUNK_PASS = process.env.SPLUNK_PASS;
-
-
-const RANSOM_INDEX = process.env.RANSOM_INDEX || "ransom";
-const ALERT_SAVEDSEARCH = process.env.ALERT_SAVEDSEARCH || "alert";
 // self-signed sertifikat üçün
 const httpsAgent = new https.Agent({
   rejectUnauthorized: false,
@@ -36,6 +38,32 @@ const splunk = axios.create({
   httpsAgent,
   headers: { "Content-Type": "application/x-www-form-urlencoded" },
 });
+
+// ====== VICTIM AGENT HELPERS ======
+
+function getVictimBaseUrl(victimType) {
+  const ip = victimType === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS;
+  return `http://${ip}:${VICTIM_PORT}`;
+}
+
+async function checkVictimAgent(victimType) {
+  try {
+    const victimUrl = getVictimBaseUrl(victimType);
+    const response = await axios.get(`${victimUrl}/api/status`, { timeout: 5000 });
+    return {
+      success: true,
+      data: response.data,
+      url: victimUrl,
+      ip: victimType === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message,
+      victimType
+    };
+  }
+}
 
 // ====== GEMINI AI MODEL DISCOVERY (auto seçmə) ======
 let GEMINI_MODEL_NAME = null;
@@ -93,11 +121,9 @@ try {
 // Fayla yazmaq üçün helper
 const saveEndpointsToFile = () => {
   try {
-    fs.writeFile(ENDPOINTS_FILE, JSON.stringify(endpoints, null, 2), (err) => {
-      if (err) console.error("Failed to save endpoints.json:", err.message);
-    });
+    fs.writeFileSync(ENDPOINTS_FILE, JSON.stringify(endpoints, null, 2));
   } catch (e) {
-    console.error("Error scheduling endpoints save:", e.message);
+    console.error("Error saving endpoints.json:", e.message);
   }
 };
 
@@ -149,6 +175,361 @@ app.get("/api/endpoints", (req, res) => {
     .sort((a, b) => new Date(b.lastSeen).getTime() - new Date(a.lastSeen).getTime());
 
   res.json(list);
+});
+
+// ====== VICTIM AGENT PROXY ENDPOINTS ======
+
+// Victim status endpoint
+app.get("/api/victim/status", async (req, res) => {
+  try {
+    const { type = 'windows' } = req.query;
+    const result = await checkVictimAgent(type);
+    
+    if (result.success) {
+      res.json({
+        ...result.data,
+        victimType: type,
+        victimIp: result.ip,
+        proxySuccess: true
+      });
+    } else {
+      res.status(500).json({ 
+        success: false, 
+        error: `Cannot connect to ${type} victim: ${result.error}`,
+        victimType: type,
+        victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+      });
+    }
+  } catch (error) {
+    console.error("Victim status error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
+});
+
+// Victim backups list
+app.get("/api/victim/backups", async (req, res) => {
+  try {
+    const { type = 'windows' } = req.query;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    const response = await axios.get(`${victimUrl}/api/backups`, { timeout: 5000 });
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim backups error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
+});
+
+// Victim encryption
+app.post("/api/victim/encrypt", async (req, res) => {
+  try {
+    const { targetFolder, type = 'windows' } = req.body;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Encrypting on ${type}: ${targetFolder}`);
+    
+    const response = await axios.post(
+      `${victimUrl}/api/ransomware/encrypt`,
+      { targetFolder },
+      { timeout: 60000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim encrypt error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.body.type
+    });
+  }
+});
+
+// Victim decryption
+app.post("/api/victim/decrypt", async (req, res) => {
+  try {
+    const { targetFolder, type = 'windows' } = req.body;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Decrypting on ${type}: ${targetFolder}`);
+    
+    const response = await axios.post(
+      `${victimUrl}/api/ransomware/decrypt`,
+      { targetFolder },
+      { timeout: 60000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim decrypt error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.body.type
+    });
+  }
+});
+
+// Victim logs
+app.get("/api/victim/logs", async (req, res) => {
+  try {
+    const { type = 'windows', count = 80 } = req.query;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    const response = await axios.get(`${victimUrl}/api/logs?count=${count}`, { timeout: 5000 });
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim logs error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
+});
+
+// Victim memory dumps
+app.get("/api/victim/memory-dumps", async (req, res) => {
+  try {
+    const { type = 'windows' } = req.query;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    const response = await axios.get(`${victimUrl}/api/memory-dumps`, { timeout: 5000 });
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim memory dumps error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
+});
+
+// Victim backup create
+app.post("/api/victim/backups/create", async (req, res) => {
+  try {
+    const { targetFolder, backupType = "manual_backup", type = 'windows' } = req.body;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Creating backup on ${type}: ${targetFolder}`);
+    
+    const response = await axios.post(
+      `${victimUrl}/api/backups/create`,
+      { targetFolder, backupType },
+      { timeout: 30000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim backup create error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.body.type
+    });
+  }
+});
+
+// Victim backup restore to ORIGINAL folder (yalnız backupFilename ilə)
+app.post("/api/victim/backups/restore-original", async (req, res) => {
+  try {
+    const { backupFilename, type = 'windows' } = req.body;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Restoring backup to original on ${type}: ${backupFilename}`);
+    
+    const response = await axios.post(
+      `${victimUrl}/api/backups/restore-original`,
+      { backupFilename }, // yalnız backupFilename göndəririk
+      { timeout: 30000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim backup restore-original error:", error);
+    
+    // Daha yaxşı error mesajı
+    let errorMsg = error.message;
+    if (error.response?.data?.error) {
+      errorMsg = error.response.data.error;
+    }
+    
+    res.status(500).json({ 
+      success: false, 
+      error: errorMsg,
+      victimType: req.body.type
+    });
+  }
+});
+
+// Victim backup restore to SPECIFIC folder (əgər victim agent dəstəkləyirsə)
+app.post("/api/victim/backups/restore", async (req, res) => {
+  try {
+    const { backupFilename, restoreFolder, type = 'windows' } = req.body;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Restoring backup on ${type}: ${backupFilename} to ${restoreFolder}`);
+    
+    // Əvvəlcə victim agent-in hansı restore endpoint-ləri olduğunu yoxla
+    let restoreEndpoint = '/api/backups/restore';
+    let restoreBody = { backupFilename };
+    
+    // Əgər restoreFolder göndərilibsə, onu da əlavə et
+    if (restoreFolder && restoreFolder.trim() !== '') {
+      restoreBody.restoreFolder = restoreFolder;
+    } else {
+      // Əgər restoreFolder yoxdursa, orijinal endpoint istifadə et
+      restoreEndpoint = '/api/backups/restore-original';
+    }
+    
+    const response = await axios.post(
+      `${victimUrl}${restoreEndpoint}`,
+      restoreBody,
+      { timeout: 30000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim backup restore error:", error);
+    
+    // Əgər restoreFolder ilə error alınarsa, restoreFolder olmadan yenidən cəhd et
+    if (restoreFolder && error.response?.status === 400) {
+      try {
+        console.log(`Trying without restoreFolder parameter...`);
+        const victimUrl = getVictimBaseUrl(req.body.type);
+        
+        const retryResponse = await axios.post(
+          `${victimUrl}/api/backups/restore-original`,
+          { backupFilename: req.body.backupFilename },
+          { timeout: 30000 }
+        );
+        
+        return res.json({
+          ...retryResponse.data,
+          victimType: req.body.type,
+          victimIp: req.body.type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS,
+          warning: 'Restored to original folder (specific folder not supported)'
+        });
+      } catch (retryError) {
+        console.error("Retry also failed:", retryError);
+      }
+    }
+    
+    let errorMsg = error.message;
+    if (error.response?.data?.error) {
+      errorMsg = error.response.data.error;
+    }
+    
+    res.status(500).json({ 
+      success: false, 
+      error: errorMsg,
+      victimType: req.body.type
+    });
+  }
+});
+
+// Victim backup delete
+app.delete("/api/victim/backups/:filename", async (req, res) => {
+  try {
+    const { type = 'windows' } = req.query;
+    const { filename } = req.params;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Deleting backup on ${type}: ${filename}`);
+    
+    const response = await axios.delete(
+      `${victimUrl}/api/backups/${encodeURIComponent(filename)}`,
+      { timeout: 5000 }
+    );
+    
+    res.json({
+      ...response.data,
+      victimType: type,
+      victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS
+    });
+  } catch (error) {
+    console.error("Victim backup delete error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
+});
+
+// Victim backup download
+app.get("/api/victim/backups/download/:filename", async (req, res) => {
+  try {
+    const { type = 'windows' } = req.query;
+    const { filename } = req.params;
+    const victimUrl = getVictimBaseUrl(type);
+    
+    console.log(`Downloading backup from ${type}: ${filename}`);
+    
+    // Stream the file from victim agent
+    const response = await axios({
+      method: 'GET',
+      url: `${victimUrl}/api/backups/download/${encodeURIComponent(filename)}`,
+      responseType: 'stream',
+      timeout: 30000
+    });
+    
+    // Set headers for download
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.setHeader('Content-Type', 'application/zip');
+    
+    // Pipe the stream
+    response.data.pipe(res);
+    
+  } catch (error) {
+    console.error("Victim backup download error:", error);
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      victimType: req.query.type
+    });
+  }
 });
 
 // ====== Severity helpers (alerts üçün) ======
@@ -397,10 +778,10 @@ app.post("/api/assistant", async (req, res) => {
 // Helper: qısa gözləmə üçün
 const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
-// ====== /api/simulation/encrypt ======
+// ====== /api/simulation/encrypt (legacy, geri uyumluluk) ======
 app.post("/api/simulation/encrypt", async (req, res) => {
   try {
-    const { folder } = req.body;
+    const { folder, type = 'windows' } = req.body;
     
     if (!folder) {
       return res.status(400).json({ 
@@ -413,7 +794,7 @@ app.post("/api/simulation/encrypt", async (req, res) => {
     const t0 = Date.now();
 
     const push = (event, delay = 0) => {
-      if (delay > 0) return; // Real delay üçün
+      if (delay > 0) return;
       const sec = Math.floor((Date.now() - t0) / 1000);
       const mm = String(Math.floor(sec / 60)).padStart(2, "0");
       const ss = String(sec % 60).padStart(2, "0");
@@ -425,25 +806,32 @@ app.post("/api/simulation/encrypt", async (req, res) => {
     await sleep(1000);
 
     push(`Target folder: ${folder}`);
+    push(`Victim type: ${type}`);
     await sleep(500);
 
     // Victim agent-ə bağlan
     try {
-      push(`Connecting to victim agent...`);
+      push(`Connecting to ${type} victim agent...`);
       await sleep(1000);
       
-      await axios.get(`http://${VICTIM_IP}:${VICTIM_PORT}/api/status`, { 
-        timeout: 5000 
-      });
+      const result = await checkVictimAgent(type);
+      if (!result.success) {
+        push(`❌ Cannot connect to ${type} victim agent`);
+        return res.json({
+          success: false,
+          error: `Victim agent (${type}) is offline`,
+          timeline
+        });
+      }
       
-      push("✅ Victim agent is online");
+      push(`✅ ${type} victim agent is online`);
       await sleep(500);
       
     } catch (e) {
-      push("❌ Cannot connect to victim agent");
+      push(`❌ Cannot connect to ${type} victim agent: ${e.message}`);
       return res.json({
         success: false,
-        error: "Victim agent is offline",
+        error: `Victim agent (${type}) connection failed`,
         timeline
       });
     }
@@ -453,8 +841,9 @@ app.post("/api/simulation/encrypt", async (req, res) => {
       push("Starting encryption process...");
       await sleep(2000);
       
+      const victimUrl = getVictimBaseUrl(type);
       const response = await axios.post(
-        `http://${VICTIM_IP}:${VICTIM_PORT}/api/ransomware/encrypt`,
+        `${victimUrl}/api/ransomware/encrypt`,
         { targetFolder: folder },
         { timeout: 30000 }
       );
@@ -467,7 +856,8 @@ app.post("/api/simulation/encrypt", async (req, res) => {
       return res.json({
         success: true,
         encryptedFiles: encryptedFiles,
-        victimIp: VICTIM_IP,
+        victimType: type,
+        victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS,
         targetFolder: folder,
         timeline
       });
@@ -478,7 +868,8 @@ app.post("/api/simulation/encrypt", async (req, res) => {
       return res.json({
         success: false,
         error: error.message,
-        victimIp: VICTIM_IP,
+        victimType: type,
+        victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS,
         targetFolder: folder,
         timeline
       });
@@ -493,10 +884,10 @@ app.post("/api/simulation/encrypt", async (req, res) => {
   }
 });
 
-// Decrypt endpoint
+// ====== /api/simulation/decrypt (legacy, geri uyumluluk) ======
 app.post("/api/simulation/decrypt", async (req, res) => {
   try {
-    const { folder } = req.body;
+    const { folder, type = 'windows' } = req.body;
     
     if (!folder) {
       return res.status(400).json({ 
@@ -521,25 +912,32 @@ app.post("/api/simulation/decrypt", async (req, res) => {
     await sleep(1000);
 
     push(`Target folder: ${folder}`);
+    push(`Victim type: ${type}`);
     await sleep(500);
 
     // Victim agent-ə bağlan
     try {
-      push(`Connecting to victim agent...`);
+      push(`Connecting to ${type} victim agent...`);
       await sleep(1000);
       
-      await axios.get(`http://${VICTIM_IP}:${VICTIM_PORT}/api/status`, { 
-        timeout: 5000 
-      });
+      const result = await checkVictimAgent(type);
+      if (!result.success) {
+        push(`❌ Cannot connect to ${type} victim agent`);
+        return res.json({
+          success: false,
+          error: `Victim agent (${type}) is offline`,
+          timeline
+        });
+      }
       
-      push("✅ Victim agent is online");
+      push(`✅ ${type} victim agent is online`);
       await sleep(500);
       
     } catch (e) {
-      push("❌ Cannot connect to victim agent");
+      push(`❌ Cannot connect to ${type} victim agent: ${e.message}`);
       return res.json({
         success: false,
-        error: "Victim agent is offline",
+        error: `Victim agent (${type}) connection failed`,
         timeline
       });
     }
@@ -549,8 +947,9 @@ app.post("/api/simulation/decrypt", async (req, res) => {
       push("Starting decryption process...");
       await sleep(2000);
       
+      const victimUrl = getVictimBaseUrl(type);
       const response = await axios.post(
-        `http://${VICTIM_IP}:${VICTIM_PORT}/api/ransomware/decrypt`,
+        `${victimUrl}/api/ransomware/decrypt`,
         { targetFolder: folder },
         { timeout: 30000 }
       );
@@ -563,7 +962,8 @@ app.post("/api/simulation/decrypt", async (req, res) => {
       return res.json({
         success: true,
         restoredFiles: restoredFiles,
-        victimIp: VICTIM_IP,
+        victimType: type,
+        victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS,
         targetFolder: folder,
         timeline
       });
@@ -574,7 +974,8 @@ app.post("/api/simulation/decrypt", async (req, res) => {
       return res.json({
         success: false,
         error: error.message,
-        victimIp: VICTIM_IP,
+        victimType: type,
+        victimIp: type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS,
         targetFolder: folder,
         timeline
       });
@@ -589,14 +990,13 @@ app.post("/api/simulation/decrypt", async (req, res) => {
   }
 });
 
-
-// ====== /api/simulation/trigger (ORIJINAL) ======
+// ====== /api/simulation/trigger (ORIJINAL, geri uyumluluk) ======
 app.post("/api/simulation/trigger", async (req, res) => {
   try {
-    const { action, targetIp, password, folder } = req.body || {};
+    const { action, targetIp, password, folder, type = 'windows' } = req.body || {};
 
-    let targetBaseUrl = `http://${targetIp}:5001`;
-    let usedIp = targetIp || "unknown";
+    let usedIp = targetIp || (type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS);
+    let targetBaseUrl = `http://${usedIp}:${VICTIM_PORT}`;
 
     // ✅ real timeline üçün
     const timeline = [];
@@ -610,10 +1010,12 @@ app.post("/api/simulation/trigger", async (req, res) => {
     };
 
     const targetFolder =
-      folder || "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation";
+      folder || (type === 'windows' 
+        ? "C:\\Users\\sanan\\Desktop\\Projects\\test_simulation" 
+        : "/home/user/test_simulation");
 
     push("Simulation started");
-    push(`Target selected: ${usedIp}`);
+    push(`Target selected: ${usedIp} (${type})`);
 
     // əvvəl remote yoxla, alınmasa localhost fallback
     try {
@@ -621,21 +1023,22 @@ app.post("/api/simulation/trigger", async (req, res) => {
       await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
       push("Victim agent is reachable");
     } catch (e) {
-      push(`Victim unreachable on ${usedIp}. Falling back to localhost`);
-      targetBaseUrl = "http://localhost:5001";
-      usedIp = "localhost";
+      push(`Victim unreachable on ${usedIp}. Falling back to default ${type} agent`);
+      targetBaseUrl = getVictimBaseUrl(type);
+      usedIp = type === 'linux' ? VICTIM_IP_LINUX : VICTIM_IP_WINDOWS;
 
       try {
         push(`Checking victim agent: ${targetBaseUrl}/api/status`);
         await axios.get(`${targetBaseUrl}/api/status`, { timeout: 8000 });
-        push("Local agent is reachable");
+        push(`${type} agent is reachable`);
       } catch (e2) {
-        push("❌ No agent reachable (remote + localhost)");
+        push(`❌ No agent reachable (${type})`);
         return res.json({
           success: false,
-          error: `Cannot connect to victim (${targetIp})`,
+          error: `Cannot connect to victim (${usedIp})`,
           fallback: true,
           victimIp: usedIp,
+          victimType: type,
           targetFolder,
           timeline,
         });
@@ -674,8 +1077,9 @@ app.post("/api/simulation/trigger", async (req, res) => {
 
       return res.json({
         success: true,
-        message: `Simulation completed on ${usedIp}`,
+        message: `Simulation completed on ${usedIp} (${type})`,
         victimIp: usedIp,
+        victimType: type,
         targetFolder,
         encryption: encryptResponse.data,
         decryption: decryptResponse.data,
@@ -687,6 +1091,7 @@ app.post("/api/simulation/trigger", async (req, res) => {
         success: false,
         error: errStep.message,
         victimIp: usedIp,
+        victimType: type,
         targetFolder,
         timeline, // ✅ fail olsa da real timeline qalsın
       });
@@ -700,12 +1105,69 @@ app.post("/api/simulation/trigger", async (req, res) => {
     });
   }
 });
-// Root
-app.get("/", (req, res) => {
-  res.send("Splunk proxy server is running");
+
+// ====== Bütün victim agentları yoxla ======
+app.get("/api/victims/check", async (req, res) => {
+  try {
+    const windowsCheck = await checkVictimAgent('windows');
+    const linuxCheck = await checkVictimAgent('linux');
+    
+    res.json({
+      windows: windowsCheck,
+      linux: linuxCheck,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
 });
 
+// Root endpoint
+app.get("/", (req, res) => {
+  res.json({
+    message: "Ransomware Simulation Proxy Server",
+    version: "2.0",
+    features: [
+      "Multi-victim support (Windows/Linux)",
+      "Splunk integration",
+      "Gemini AI assistant",
+      "Encryption/Decryption proxy",
+      "Backup management"
+    ],
+    victims: {
+      windows: `http://${VICTIM_IP_WINDOWS}:${VICTIM_PORT}`,
+      linux: `http://${VICTIM_IP_LINUX}:${VICTIM_PORT}`
+    },
+    endpoints: {
+      victimStatus: "/api/victim/status?type=windows|linux",
+      victimEncrypt: "POST /api/victim/encrypt",
+      victimDecrypt: "POST /api/victim/decrypt",
+      victimBackups: "/api/victim/backups?type=windows|linux",
+      victimLogs: "/api/victim/logs?type=windows|linux",
+      allVictims: "/api/victims/check",
+      splunkLogs: "/api/logs",
+      splunkAlerts: "/api/alerts",
+      aiAssistant: "POST /api/assistant"
+    }
+  });
+});
+
+// Server başlat
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
+  console.log("========================================");
+  console.log(`🚀 RANSOMWARE SIMULATION PROXY SERVER v2.0`);
+  console.log(`🌐 http://localhost:${PORT}`);
+  console.log("========================================");
+  console.log(`🖥️  Windows Victim: http://${VICTIM_IP_WINDOWS}:${VICTIM_PORT}`);
+  console.log(`🐧 Linux Victim: http://${VICTIM_IP_LINUX}:${VICTIM_PORT}`);
+  console.log("========================================");
+  console.log("✅ Proxy endpoints ready:");
+  console.log("   GET  /api/victim/status?type=windows|linux");
+  console.log("   POST /api/victim/encrypt");
+  console.log("   POST /api/victim/decrypt");
+  console.log("   GET  /api/victim/backups?type=windows|linux");
+  console.log("   GET  /api/victim/logs?type=windows|linux");
+  console.log("   GET  /api/victims/check");
+  console.log("========================================");
 });
