@@ -53,7 +53,7 @@ const Sidebar = ({ isOpen }) => {
               : "sidebar-link sidebar-link-danger"
           }
         >
-          🧠 Ransom Intelligence
+          Ransom Intelligence
         </Link>
       </nav>
 

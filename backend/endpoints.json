@@ -12,7 +12,7 @@
     "hostname": "DESKTOP-O150KFM",
     "os": "Windows 10",
     "agent": "py-agent",
-    "lastSeen": "2025-12-16T14:40:31.764Z",
+    "lastSeen": "2025-12-17T06:27:12.327Z",
     "rawStatus": "Running"
   },
   "ubuntu": {
@@ -20,7 +20,7 @@
     "hostname": "ubuntu",
     "os": "Linux 6.8.0-87-generic",
     "agent": "py-agent",
-    "lastSeen": "2025-12-16T15:23:03.493Z",
+    "lastSeen": "2025-12-17T06:27:11.553Z",
     "rawStatus": "Running"
   }
 }
