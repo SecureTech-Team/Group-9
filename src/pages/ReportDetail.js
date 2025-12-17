@@ -20,120 +20,112 @@ export default function ReportDetail() {
   // =============================
   // LOAD REPORT
   // =============================
-  useEffect(() => {
-    let cancelled = false;
+useEffect(() => {
+  let cancelled = false;
 
-    (async () => {
-      try {
-        setLoading(true);
-        setErr("");
+  (async () => {
+    try {
+      setLoading(true);
+      setErr("");
 
-        const res = await fetch(`${API_BASE}/api/reports/${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setReport(data);
-          return;
+      const res = await fetch(`${API_BASE}/api/reports/${id}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (!cancelled) {
+          setReport(data);
+          setLoading(false); // ✅ FIX
         }
-
-        // Backend report tapılmadısa, localStorage fallback (frontend-only demo)
-        const local = localStorage.getItem(`report:${id}`);
-        if (local) {
-          const saved = JSON.parse(local);
-
-          const severities = saved.severities || [];
-          const sevSet = new Set(severities);
-
-          const bdCritical = sevSet.has("Critical")
-            ? saved.data?.criticalCount || 0
-            : 0;
-          const bdHigh = sevSet.has("High") ? saved.data?.highCount || 0 : 0;
-          const bdMedium = sevSet.has("Medium")
-            ? saved.data?.mediumCount || 0
-            : 0;
-          const bdLow = sevSet.has("Low") ? saved.data?.lowCount || 0 : 0;
-
-          // Random tarix aralığı üçün helper
-          const fromDate = new Date(saved.from || saved.generatedAt);
-          const toDate = new Date(saved.to || saved.generatedAt);
-          const span = Math.max(1, toDate.getTime() - fromDate.getTime());
-          const randTime = () =>
-            new Date(fromDate.getTime() + Math.random() * span).toISOString();
-
-          const incidents = [];
-          let idx = 1;
-          const pushIncidents = (sev, count) => {
-            for (let i = 0; i < count; i += 1) {
-              incidents.push({
-                id: `INC-${1000 + idx}`,
-                time: randTime(),
-                severity: sev,
-                endpoint: `lab-endpoint-${((idx - 1) % 3) + 1}`,
-                source: "Ransomware simulator",
-                status: idx % 2 === 0 ? "Closed" : "In progress",
-              });
-              idx += 1;
-            }
-          };
-
-          pushIncidents("Critical", bdCritical);
-          pushIncidents("High", bdHigh);
-          pushIncidents("Medium", bdMedium);
-          pushIncidents("Low", bdLow);
-
-          const mapped = {
-            meta: {
-              from: saved.from,
-              to: saved.to,
-              generatedAt: saved.generatedAt,
-              severities: saved.severities || [],
-              simulationId: saved.simulationId || null,
-              dataSources: {
-                logs: "SIEM events",
-                endpoints: "EDR telemetry",
-              },
-            },
-            summary: {
-              totalIncidents:
-                incidents.length ||
-                bdCritical + bdHigh + bdMedium + bdLow ||
-                saved.data?.totalIncidents ||
-                0,
-              note:
-                "This report is generated from local demo data. Connect the backend API to see real incidents.",
-              severityBreakdown: {
-                Critical: bdCritical,
-                High: bdHigh,
-                Medium: bdMedium,
-                Low: bdLow,
-              },
-            },
-            incidents,
-            recommendations: [
-              "Review detection rules that triggered during this period.",
-              "Validate backup integrity and isolation controls.",
-              "Update playbooks based on lessons learned from this simulation.",
-            ],
-          };
-
-          if (!cancelled) {
-            setReport(mapped);
-            setErr("");
-          }
-          return;
-        }
-
-        throw new Error(`Report not found (${res.status})`);
-      } catch (e) {
-        if (!cancelled) setErr(String(e.message || e));
-      } finally {
-        if (!cancelled) setLoading(false);
+        return;
       }
-    })();
 
-    return () => {
-      cancelled = true;
-    };
-  }, [id]);
+      // LOCAL STORAGE FALLBACK
+      const local = localStorage.getItem(`report:${id}`);
+      if (local) {
+        const saved = JSON.parse(local);
+
+        const severities = saved.severities || [];
+        const sevSet = new Set(severities);
+
+        const bdCritical = sevSet.has("Critical")
+          ? saved.data?.criticalCount || 0
+          : 0;
+        const bdHigh = sevSet.has("High")
+          ? saved.data?.highCount || 0
+          : 0;
+        const bdMedium = sevSet.has("Medium")
+          ? saved.data?.mediumCount || 0
+          : 0;
+        const bdLow = sevSet.has("Low")
+          ? saved.data?.lowCount || 0
+          : 0;
+
+        const incidents = [];
+        let idx = 1;
+        const push = (sev, count) => {
+          for (let i = 0; i < count; i++) {
+            incidents.push({
+              id: `INC-${1000 + idx}`,
+              time: new Date().toISOString(),
+              severity: sev,
+              endpoint: `lab-endpoint-${(idx % 3) + 1}`,
+              source: "Ransomware simulator",
+              status: idx % 2 ? "In progress" : "Closed",
+            });
+            idx++;
+          }
+        };
+
+        push("Critical", bdCritical);
+        push("High", bdHigh);
+        push("Medium", bdMedium);
+        push("Low", bdLow);
+
+        const mapped = {
+          meta: {
+            from: saved.from,
+            to: saved.to,
+            generatedAt: saved.generatedAt,
+            severities: saved.severities || [],
+          },
+          summary: {
+            totalIncidents: incidents.length,
+            severityBreakdown: {
+              Critical: bdCritical,
+              High: bdHigh,
+              Medium: bdMedium,
+              Low: bdLow,
+            },
+            note:
+              "This report is generated from local demo data.",
+          },
+          incidents,
+          recommendations: [
+            "Review detection rules that triggered during this period.",
+            "Validate backup integrity and isolation controls.",
+            "Update playbooks based on lessons learned.",
+          ],
+        };
+
+        if (!cancelled) {
+          setReport(mapped);
+          setLoading(false); // ✅ FIX
+        }
+        return;
+      }
+
+      throw new Error("Report not found");
+    } catch (e) {
+      if (!cancelled) {
+        setErr(e.message);
+        setLoading(false); // ✅ FIX
+      }
+    }
+  })();
+
+  return () => {
+    cancelled = true;
+  };
+}, [id]);
 
   // =============================
   // EXPORT
