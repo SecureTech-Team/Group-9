@@ -105,7 +105,7 @@
   font-weight: 600;
 }
 
-.sidebar-link-danger::before {
+/* .sidebar-link-danger::before {
   content: "";
   position: absolute;
   left: 10px;
@@ -116,7 +116,7 @@
   background: #ef4444;
   transform: translateY(-50%);
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.9);
-}
+} */
 
 .sidebar-link-danger.active {
   background: rgba(239, 68, 68, 0.15);
