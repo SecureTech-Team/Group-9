@@ -43,6 +43,12 @@ const Sidebar = ({ isOpen }) => {
         >
           Playbooks
         </Link>
+        <Link
+          to="/reports"
+          className={isActive("/reports") ? "sidebar-link active" : "sidebar-link"}
+        >
+          reports
+        </Link>
 
         {/* ✅ NEW — RANSOM INTELLIGENCE */}
         <Link
