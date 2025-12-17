@@ -7,7 +7,7 @@ export default function ReportExport() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    fetch(`http://localhost:3001/api/reports/${id}`)
+    fetch(`http://localhost:3001/api/reports/reports/${id}`)
       .then(res => {
         if (!res.ok) throw new Error("Report not found");
         return res.json();

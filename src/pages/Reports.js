@@ -104,16 +104,15 @@ function handleGenerate(payload) {
       reportId,
       generatedAt: new Date().toISOString(),
       ...payload,
-      data: {
-        totalIncidents: 8,
-        criticalCount: 3,
-        highCount: 5,
-      },
+      data: { totalIncidents: 8, criticalCount: 3, highCount: 5 },
     })
   );
 
   setIsOpen(false);
-  navigate(`/reports/${reportId}`);
+
+  // ✅ /app/reports/:id (relative)
+  navigate(reportId); // /app/reports/{id}
+  // alternativ: navigate(`/app/reports/${reportId}`);
 }
 
   return (
@@ -178,7 +177,7 @@ function handleGenerate(payload) {
                     <td>
                       <button
                         className="view-btn"
-                        onClick={() => navigate(`/reports/${r.reportId}`)}
+                         onClick={() => navigate(r.reportId)} 
                       >
                         Open
                       </button>

@@ -10,7 +10,11 @@ import {
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 
-// Pages
+// ✅ Public pages
+import LandPage from "./pages/LandPage";
+import Login from "./pages/Login";
+
+// ✅ Protected pages (dashboard)
 import Home from "./pages/Home";
 import Logs from "./pages/Logs";
 import Endpoints from "./pages/Endpoints";
@@ -19,7 +23,6 @@ import PlaybookPage from "./pages/Pb";
 import RansomIntelligence from "./pages/RansomIntelligence";
 import Reports from "./pages/Reports";
 import ReportDetail from "./pages/ReportDetail";
-import Login from "./pages/Login";
 
 // Styles & Theme
 import "./App.css";
@@ -40,11 +43,7 @@ function AppShell() {
   const { theme } = useTheme();
 
   return (
-    <div
-      className={`app ${
-        sidebarOpen ? "sidebar-open" : "sidebar-closed"
-      } theme-${theme}`}
-    >
+    <div className={`app ${sidebarOpen ? "sidebar-open" : "sidebar-closed"} theme-${theme}`}>
       <Sidebar isOpen={sidebarOpen} />
 
       <div className="app-main">
@@ -55,23 +54,20 @@ function AppShell() {
 
         <main className="app-content">
           <Routes>
-            {/* MAIN */}
-            <Route path="/" element={<Home />} />
-            <Route path="/logs" element={<Logs />} />
-            <Route path="/endpoints" element={<Endpoints />} />
-            <Route path="/simulation" element={<Simulation />} />
-            <Route path="/playbooks" element={<PlaybookPage />} />
-            <Route
-              path="/ransom-intelligence"
-              element={<RansomIntelligence />}
-            />
+            {/* ✅ MAIN (protected) — relative paths */}
+            <Route index element={<Home />} />                 {/* /app */}
+            <Route path="logs" element={<Logs />} />           {/* /app/logs */}
+            <Route path="endpoints" element={<Endpoints />} /> {/* /app/endpoints */}
+            <Route path="simulation" element={<Simulation />} /> {/* /app/simulation */}
+            <Route path="playbooks" element={<PlaybookPage />} /> {/* /app/playbooks */}
+            <Route path="ransom-intelligence" element={<RansomIntelligence />} /> {/* /app/ransom-intelligence */}
 
-            {/* REPORTS */}
-            <Route path="/reports" element={<Reports />} />
-            <Route path="/reports/:id" element={<ReportDetail />} />
+            {/* ✅ REPORTS */}
+            <Route path="reports" element={<Reports />} />           {/* /app/reports */}
+            <Route path="reports/:id" element={<ReportDetail />} />  {/* /app/reports/:id */}
 
-            {/* FALLBACK */}
-            <Route path="*" element={<Navigate to="/" replace />} />
+            {/* ✅ FALLBACK (inside app) */}
+            <Route path="*" element={<Navigate to="." replace />} />
           </Routes>
         </main>
       </div>
@@ -88,12 +84,23 @@ export default function App() {
       <AuthProvider>
         <Router>
           <Routes>
-            {/* LOGIN (public) */}
+            {/* ✅ PUBLIC */}
+            <Route path="/" element={<LandPage />} />
             <Route path="/login" element={<Login />} />
 
-            {/* PROTECTED AREA */}
+            {/* ✅ ALIASES (köhnə route-lar -> yeni /app route-lar) */}
+            <Route path="/home" element={<Navigate to="/app" replace />} />
+            <Route path="/logs" element={<Navigate to="/app/logs" replace />} />
+            <Route path="/endpoints" element={<Navigate to="/app/endpoints" replace />} />
+            <Route path="/simulation" element={<Navigate to="/app/simulation" replace />} />
+            <Route path="/playbooks" element={<Navigate to="/app/playbooks" replace />} />
+            <Route path="/ransom-intelligence" element={<Navigate to="/app/ransom-intelligence" replace />} />
+            <Route path="/reports" element={<Navigate to="/app/reports" replace />} />
+            <Route path="/reports/:id" element={<Navigate to="/app/reports/:id" replace />} />
+
+            {/* ✅ PROTECTED AREA */}
             <Route
-              path="/*"
+              path="/app/*"
               element={
                 <ProtectedRoute>
                   <AssistantProvider>
@@ -102,6 +109,9 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
+
+            {/* ✅ GLOBAL FALLBACK */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Router>
       </AuthProvider>

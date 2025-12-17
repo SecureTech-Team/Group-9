@@ -8,11 +8,11 @@
     "rawStatus": "Running"
   },
   "DESKTOP-O150KFM": {
-    "ip": "192.168.20.21",
+    "ip": "192.168.30.193",
     "hostname": "DESKTOP-O150KFM",
     "os": "Windows 10",
     "agent": "py-agent",
-    "lastSeen": "2025-12-17T09:41:10.402Z",
+    "lastSeen": "2025-12-17T11:26:28.425Z",
     "rawStatus": "Running"
   },
   "ubuntu": {
@@ -20,7 +20,7 @@
     "hostname": "ubuntu",
     "os": "Linux 6.8.0-87-generic",
     "agent": "py-agent",
-    "lastSeen": "2025-12-17T10:20:29.396Z",
+    "lastSeen": "2025-12-17T10:30:00.339Z",
     "rawStatus": "Running"
   }
 }

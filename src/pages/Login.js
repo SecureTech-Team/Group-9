@@ -16,9 +16,14 @@ export default function Login() {
     setErr("");
 
     const res = await login({ username, password });
-    if (!res.ok) return setErr(res.message);
 
-    navigate("/", { replace: true });
+    if (!res?.ok) {
+      setErr(res?.message || "Login failed");
+      return;
+    }
+
+    // ✅ LOGIN OK → PROTECTED DASHBOARD
+    navigate("/app", { replace: true });
   };
 
   return (
@@ -29,12 +34,21 @@ export default function Login() {
 
         <form onSubmit={onSubmit}>
           <label>Username</label>
-          <input value={username} onChange={(e) => setUsername(e.target.value)} />
+          <input
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            required
+          />
 
           <label>Password</label>
-          <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
 
-          {err ? <div className="login-error">{err}</div> : null}
+          {err && <div className="login-error">{err}</div>}
 
           <button type="submit">Login</button>
         </form>

@@ -12,7 +12,7 @@ const Sidebar = ({ isOpen }) => {
       <div className="sidebar-title">Ransomware SOC</div>
 
       <nav className="sidebar-links">
-        <Link to="/" className={isActive("/") ? "sidebar-link active" : "sidebar-link"}>
+        <Link to="/app" className={isActive("/") ? "sidebar-link active" : "sidebar-link"}>
           Overview
         </Link>
 
