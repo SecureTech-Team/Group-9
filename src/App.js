@@ -10,26 +10,31 @@ import {
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 
+// Pages
 import Home from "./pages/Home";
 import Logs from "./pages/Logs";
 import Endpoints from "./pages/Endpoints";
 import Simulation from "./pages/Simulation";
 import PlaybookPage from "./pages/Pb";
+import RansomIntelligence from "./pages/RansomIntelligence";
+import Reports from "./pages/Reports";
+import ReportDetail from "./pages/ReportDetail";
 import Login from "./pages/Login";
 
+// Styles & Theme
 import "./App.css";
 import { ThemeProvider, useTheme } from "./theme/ThemeContext";
-import RansomIntelligence from "./pages/RansomIntelligence";
 
+// Auth
 import { AuthProvider } from "./auth/AuthContext";
 import ProtectedRoute from "./auth/ProtectedRoute";
 
-// ✅ SOC AI Provider (bu login page-də olmasın deyə aşağıda ProtectedRoute-un içinə salacağıq)
+// SOC AI
 import { AssistantProvider } from "./assistant/AssistantContext";
 
-// =====================
-// Shell – yalnız login-dən sonra görünəcək
-// =====================
+/* =========================
+   APP SHELL (login-dən sonra)
+========================= */
 function AppShell() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const { theme } = useTheme();
@@ -50,13 +55,23 @@ function AppShell() {
 
         <main className="app-content">
           <Routes>
+            {/* MAIN */}
             <Route path="/" element={<Home />} />
             <Route path="/logs" element={<Logs />} />
             <Route path="/endpoints" element={<Endpoints />} />
             <Route path="/simulation" element={<Simulation />} />
             <Route path="/playbooks" element={<PlaybookPage />} />
-            <Route path="/ransom-intelligence" element={<RansomIntelligence />} />
+            <Route
+              path="/ransom-intelligence"
+              element={<RansomIntelligence />}
+            />
 
+            {/* REPORTS */}
+            <Route path="/reports" element={<Reports />} />
+            <Route path="/reports/:id" element={<ReportDetail />} />
+
+            {/* FALLBACK */}
+            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
       </div>
@@ -64,20 +79,19 @@ function AppShell() {
   );
 }
 
-// =====================
-// App – /login ayrıca route olacaq
-// AssistantProvider yalnız login-dən sonra (ProtectedRoute içində)
-// =====================
+/* =========================
+   ROOT APP
+========================= */
 export default function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
         <Router>
           <Routes>
-            {/* ✅ Login page – burada SOC AI OLMAYACAQ */}
+            {/* LOGIN (public) */}
             <Route path="/login" element={<Login />} />
 
-            {/* ✅ Qalan bütün routelar – login tələb edir + SOC AI burada olacaq */}
+            {/* PROTECTED AREA */}
             <Route
               path="/*"
               element={
@@ -88,9 +102,6 @@ export default function App() {
                 </ProtectedRoute>
               }
             />
-
-            {/* fallback */}
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Router>
       </AuthProvider>
