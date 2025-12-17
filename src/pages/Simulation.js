@@ -32,8 +32,8 @@ export default function Simulation() {
 
   // Victim options
   const [victimOptions, setVictimOptions] = useState([
-    { value: "windows", label: "🖥️ Windows Victim (192.168.30.186)" },
-    { value: "linux", label: "🐧 Linux Victim (192.168.30.191)" }
+    { value: "windows", label: "🖥️ Windows Victim (192.168.20.21)" },
+    { value: "linux", label: "🐧 Linux Victim (192.168.20.20)" }
   ]);
 
   // Last summary
@@ -43,8 +43,8 @@ export default function Simulation() {
   // Victim IP gösterimi için helper
   const getVictimDisplay = () => {
     return selectedVictim === 'windows' 
-      ? "192.168.30.186 (Windows)" 
-      : "192.168.30.191 (Linux)";
+      ? "192.168.20.21 (Windows)" 
+      : "192.168.20.20 (Linux)";
   };
 
   // Victim tipi değiştiğinde target folder'ı güncelle

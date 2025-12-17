@@ -306,16 +306,6 @@ Report writing & documentation
 🤝 Team: Nine Inch Nails
 Research Focus: Offensive-Defensive Cybersecurity Integration
 
-Team Members:
-
-Sanan Nasibov (Project Lead)
-
-[Team Member 2]
-
-[Team Member 3]
-
-[Team Member 4]
-
 Specialties:
 
 Ransomware Behavior Analysis

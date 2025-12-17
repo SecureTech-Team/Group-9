@@ -11,8 +11,8 @@ const path = require("path");
 const crypto = require("crypto");
 
 // ====== ENV KONFİQURASİYASI ======
-const VICTIM_IP_WINDOWS = process.env.VICTIM_IP_WINDOWS || "192.168.30.186";
-const VICTIM_IP_LINUX = process.env.VICTIM_IP_LINUX || "192.168.30.191";
+const VICTIM_IP_WINDOWS = process.env.VICTIM_IP_WINDOWS || "192.168.20.21";
+const VICTIM_IP_LINUX = process.env.VICTIM_IP_LINUX || "192.168.20.20";
 const VICTIM_PORT = process.env.VICTIM_PORT || 5001;
 
 // Splunk konfiqurasiyası
