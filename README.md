@@ -1,379 +1,337 @@
-RansomGuard — Ransomware Simulation & SOC Response Platform
-🛡️ Nine Inch Nails | Offensive Cybersecurity & DFIR Research Group
+🛡️ RansomGuard
+Lab-Safe Ransomware Simulation & SOC Response Platform
 
-A controlled ransomware behavior simulation platform for SOC training, detection engineering, and incident response orchestration in lab environments.
+Hackathon Group-9 | Nine Inch Nails — Offensive & Defensive Cybersecurity
 
-⚠️ LAB-ONLY | EDUCATIONAL USE
-This tool simulates ransomware-like behavior safely for detection, response, and forensic training.
-Not for production. Not for malicious use.
+A controlled, educational ransomware behavior simulation platform designed for SOC training, detection engineering, and incident response practice in isolated lab environments.
 
-🎯 Project Vision
-RansomGuard bridges offensive simulation with defensive response — allowing blue teams to safely practice ransomware detection, triage, containment, and recovery in a controlled lab.
+⚠️ LAB-ONLY & EDUCATIONAL USE
+This project does NOT contain real malware and must never be used in production or unauthorized systems.
 
-🏗️ Core Architecture
-text
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│   Victim Agent  │────▶│   Splunk SIEM   │◀────│  RansomGuard    │
-│  (Win/Linux)    │     │  (Detection)    │     │   Dashboard     │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
-         │                       │                        │
-         ▼                       ▼                        ▼
-┌─────────────────┐     ┌─────────────────┐     ┌─────────────────┐
-│ File Encryption │     │ Alert Generation│     │ Response        │
-│ Simulation      │     │ & Correlation   │     │ Orchestration   │
-└─────────────────┘     └─────────────────┘     └─────────────────┘
+🎯 Project Overview
+
+RansomGuard bridges offensive simulation with defensive SOC operations, allowing blue teams to:
+
+Simulate ransomware behavior safely
+
+Detect activity via SIEM (Splunk)
+
+Analyze alerts and timelines
+
+Execute response & recovery workflows
+
+Practice DFIR evidence collection
+
+All actions are controlled, reversible, and lab-safe.
+
+🏗️ High-Level Architecture
+┌───────────────┐        ┌───────────────┐        ┌───────────────┐
+│ Victim Agent  │ ───▶   │  Splunk SIEM  │  ◀───  │ RansomGuard   │
+│ (Win / Linux) │        │ (Detection)   │        │ Dashboard     │
+└───────────────┘        └───────────────┘        └───────────────┘
+        │                        │                         │
+        ▼                        ▼                         ▼
+┌───────────────┐        ┌───────────────┐        ┌───────────────┐
+│ File Ops &    │        │ Alerts &      │        │ Response &    │
+│ Encryption    │        │ Correlation   │        │ Orchestration │
+└───────────────┘        └───────────────┘        └───────────────┘
+
 ✨ Key Features
-🔐 Simulation Engine
-Multi-OS Support: Windows & Linux victim agents
+🔐 Ransomware Simulation
 
-Safe Encryption: Lab-safe file encryption/decryption with recoverable keys
+Windows & Linux victim agents
 
-Realistic TTPs: Mimics ransomware behavior (file ops, extensions, etc.)
+Lab-safe encryption & decryption
 
-Controlled Execution: Full control over simulation scope & impact
+Realistic file-operation behavior
+
+Targeted folder execution
+
+Backup-aware simulation
 
 🚨 Detection & Visibility
-Splunk Integration: Real-time log ingestion & alert correlation
 
-Live Dashboard: SOC-style interface with logs, alerts, endpoints
+Splunk SIEM integration
 
-Custom Detection Rules: Saved searches for ransomware patterns
+Real-time logs & alerts
 
-Timeline Visualization: Incident timeline with event correlation
+SOC-style dashboard
 
-🛡️ Response Orchestration
-Containment Actions: Isolate victim (lab simulation)
+Saved search–based detections
 
-Restore Workflow: One-click backup restoration
+Incident timeline visualization
 
-Forensic Artifacts: Memory dumps, logs, process lists
+🛡️ Response & DFIR
 
-Evidence Collection: DFIR-ready artifact packages
+Simulated containment actions
 
-🤖 AI-Assisted Analysis
-Gemini AI Integration: Alert summarization & context
+One-click restore from backups
 
-Playbook Suggestions: Next-step recommendations
+Forensic artifacts collection
 
-Pattern Recognition: Anomaly detection assistance
+Memory dump simulation
 
-🚀 Quick Start
-1. Prerequisites
-bash
-# Core
-Node.js 16+ | Python 3.8+ | npm/yarn
-# Splunk (lab instance)
-Splunk Enterprise/Cloud with API access
-# Network
-Lab VMs: Backend + Victim(s)
-2. Installation
-bash
-# Clone repository
+Evidence packaging for analysis
+
+🤖 AI Assistance
+
+Alert summarization
+
+Contextual explanations
+
+Response playbook suggestions
+
+Analyst decision support
+
+🚀 Quick Start (Beginner-Friendly)
+1️⃣ Prerequisites
+
+Make sure these are installed:
+
+Node.js 16+
+
+Python 3.8+
+
+npm or yarn
+
+Splunk Enterprise / Cloud (lab instance)
+
+💡 Recommended: Use VMware / VirtualBox with isolated lab VMs.
+
+2️⃣ Clone the Repository
 git clone https://github.com/SecureTech-Team/Group-9.git
+cd Group-9
 
-# Install dependencies
+3️⃣ Install Dependencies
 npm install
 
-# Configure environment
+4️⃣ Environment Configuration
+
+Copy example config:
+
 cp .env.example .env
-# Edit .env with your lab details
-3. Victim Setup
-bash
-# Windows Victim (192.168.30.186)
-node victim/agent.js
 
-# Linux Victim (192.168.30.191)
-node victim/agent.js
-4. Start Services
-bash
-# Backend (Orchestrator)
-node server.js
-# Running on http://localhost:5000
 
-# Frontend (Dashboard)
-npm start
-# Running on http://localhost:3000
-⚙️ Configuration
-Environment Variables (.env)
-env
-# ========== SPLUNK ==========
-SPLUNK_HOST=https://192.168.30.181:8089
+Edit .env with your lab IPs:
+
+# ===== SPLUNK =====
+SPLUNK_HOST=https://splunk_ip:8089
 SPLUNK_USER=admin
-SPLUNK_PASS=securetech
-RANSOM_INDEX=ransom
+SPLUNK_PASS=admin
+RANSOM_INDEX=index
 ALERT_SAVEDSEARCH=alert
 
-# ========== VICTIM AGENTS ==========
-VICTIM_IP_WINDOWS=192.168.30.186
-VICTIM_IP_LINUX=192.168.30.191
+# ===== VICTIM AGENTS =====
+VICTIM_IP_WINDOWS=windows_ip
+VICTIM_IP_LINUX=linux_ip
 VICTIM_PORT=5001
 
-# ========== AI ASSISTANT ==========
-GEMINI_API_KEY=your_gemini_key_here
-Splunk Configuration
-Create index: ransom
+# ===== AI ASSISTANT =====
+GEMINI_API_KEY=your_api_key_here
 
-Configure data inputs for victim logs
+5️⃣ Victim Agent Setup
+🪟 Windows Victim
+cd victim
+node agent.js
 
-Create saved search: alert with detection rules
+🐧 Linux Victim
+cd victim
+node agent.js
 
-Enable REST API access
+
+✔️ Agent will start sending logs & heartbeat data.
+
+6️⃣ Start Backend (Orchestrator)
+node server.js
+
+
+Backend runs on:
+
+http://localhost:5000
+
+7️⃣ Start Frontend Dashboard
+npm start
+
+
+Dashboard runs on:
+
+http://localhost:3000
 
 📊 Dashboard Modules
-1. 📋 Logs View
-Real-time log streaming from Splunk
+📋 Logs
 
-Filter by source, sourcetype, time range
+Live Splunk log stream
 
-Search across all indexed events
+Filtering by source & time
 
-Export logs for analysis
+Raw event inspection
 
-2. 🚨 Alerts View
-Triggered alerts from Splunk saved searches
+🚨 Alerts
 
-Severity classification (Critical/High/Medium/Low)
+Splunk saved search alerts
 
-Expand to view raw event data
+Severity classification
 
-AI analysis of alert context
+Expandable raw logs
 
-3. 🖥️ Endpoints View
-Live victim agent status
+AI-assisted analysis
 
-System information & health
+🖥️ Endpoints
 
-Last seen timestamps
+Victim agent status
 
-Quick action buttons
+OS & system metadata
 
-4. ⚡ Simulation Control
-Select victim (Windows/Linux)
+Last-seen timestamps
 
-Target folder specification
+⚡ Simulation Control
 
-Encryption/Decryption triggers
+Select Windows / Linux victim
 
-Backup management
+Choose target folder
+
+Encrypt / Decrypt actions
+
+Backup creation & restore
 
 Memory dump collection
 
-5. 🕒 Incident Timeline
-Live event stream during simulation
+🕒 Incident Timeline
 
-Color-coded event types
+Real-time correlated events
 
-Chronological order
+Chronological view
 
-Export timeline for reports
+Exportable for reports
 
-🧪 Demo Scenario
-Phase 1: Baseline (Normal Operations)
-Show normal logs in dashboard
+🧪 Demo Scenario (Hackathon Ready)
+Phase 1 – Baseline
 
-Demonstrate clean endpoint status
+Show clean logs
 
-Verify Splunk connectivity
+All endpoints healthy
 
-Phase 2: Attack Simulation
-bash
-# From dashboard:
-1. Select Windows victim
-2. Set target: C:\Users\Lab\Documents\Test
-3. Enable auto-backup
-4. Click "Encrypt Folder"
-Phase 3: Detection
-Watch alerts trigger in real-time
+No alerts
 
-Show Splunk correlation rules firing
+Phase 2 – Attack Simulation
 
-Demonstrate alert expansion & analysis
+From dashboard:
 
-Use AI assistant for context
+Select Windows victim
 
-Phase 4: Response
-bash
-# Containment (Simulated)
-1. Isolate victim network (lab action)
-2. Collect memory dumps
-3. Gather forensic artifacts
+Target folder:
 
-# Recovery
-1. Select backup from list
-2. Restore to original location
-3. Verify file recovery
-Phase 5: Post-Incident
-Show restored state
+C:\Users\Lab\Documents\Test
 
-Review timeline for lessons learned
 
-Export investigation package
+Enable Auto-Backup
 
-Generate after-action report
+Click Encrypt Folder
 
-🔧 Technical Details
-Victim Agent Features
-Safe Encryption: AES via Python cryptography
+Phase 3 – Detection
 
-Backup System: Zip archives with metadata
+Splunk alert fires
 
-Logging: JSON & text logs with rotation
+Dashboard shows alert
 
-Memory Dumps: Simulated for forensic practice
+Expand raw events
 
-Health Checks: Status endpoint for monitoring
+AI explains context
 
-Detection Patterns (Splunk)
-splunk
-# Example detection rule
+Phase 4 – Response
+
+Simulated containment
+
+Collect memory dump
+
+Gather forensic artifacts
+
+Phase 5 – Recovery
+
+Select backup
+
+Restore original files
+
+Verify recovery
+
+Review timeline
+
+🔎 Example Detection Rule (Splunk)
 index=ransom sourcetype="ransom:fileops"
 | stats count by host, file_extension
 | where count > 100
-| eval severity=if(count>500, "Critical", "High")
-API Endpoints
-text
-GET    /api/logs                # Splunk logs
-GET    /api/alerts              # Splunk alerts
-GET    /api/endpoints           # Victim status
-POST   /api/victim/encrypt      # Trigger encryption
-POST   /api/victim/decrypt      # Trigger decryption
-POST   /api/victim/backup       # Create backup
-POST   /api/assistant           # AI analysis
+| eval severity=if(count>500,"Critical","High")
+
 🛡️ Safety & Ethics
-Lab-Only Guarantees
-✅ No real malware used
 
-✅ No persistence mechanisms
-
+✅ No real malware
+✅ No persistence
 ✅ No lateral movement
-
 ✅ No data exfiltration
+✅ Fully reversible actions
 
-✅ All actions reversible
+❌ Never use in production
+❌ Never use without consent
 
-Containment Measures
-Isolated lab network required
-
-Victim VMs should be snapshotted
-
-No internet access from victim
-
-Regular backup verification
-
-Use Policy
-text
-PERMITTED:
-- Security training & education
-- SOC team skill development
-- Detection engineering research
-- Incident response practice
-
-PROHIBITED:
-- Production environments
-- Unauthorized systems
-- Malicious intent
-- Testing without consent
 📈 Learning Outcomes
-For Blue Teams
-Ransomware detection pattern recognition
+Blue Teams
 
-Incident timeline reconstruction
+Ransomware detection tuning
 
-Forensic evidence collection
+Incident triage & response
 
-Response playbook execution
+Timeline reconstruction
 
-Communication during incidents
+DFIR artifact handling
 
-For Red Teams
-Understanding defensive visibility
+Red Teams
 
-Detection avoidance techniques
+Defensive visibility insight
 
-Response time measurement
+Detection engineering awareness
 
-Forensic artifact awareness
+Students
 
-For Students
-End-to-end cyber incident lifecycle
+End-to-end incident lifecycle
 
-SIEM operations & alert tuning
+SIEM operations
 
-Scripting for automation
+SOC workflows
 
-Report writing & documentation
+Professional reporting
 
-🤝 Team: Nine Inch Nails
-Research Focus: Offensive-Defensive Cybersecurity Integration
+🤝 Team – Nine Inch Nails
 
-Specialties:
+Sanan- Cyber Security Engineer (Blue Team)
+Hamid- Cyber Security Engineer (Blue Team)
+Gunel- Incident Response Team  (Blue Team)
+Nazila- SOC analyst (Blue Team)
+Tural- Red Team (Pentester)
+Mehriban- Red Team (Pentester)
 
-Ransomware Behavior Analysis
+Focus Areas
 
-Detection Engineering
+Ransomware behavior analysis
 
-Incident Response Orchestration
+Detection engineering
 
-Security Tool Development
+Incident response automation
 
-📚 Documentation
-Full Installation Guide
-
-Splunk Configuration
-
-API Reference
-
-Demo Scripts
-
-Troubleshooting
-
-🆘 Support & Issues
-For Lab Issues:
-
-Check network connectivity
-
-Verify Splunk API access
-
-Confirm victim agent is running
-
-Review application logs
-
-Reporting Bugs:
-
-bash
-# Include in report:
-1. RansomGuard version
-2. OS & Node.js version
-3. Error logs
-4. Steps to reproduce
-Feature Requests:
-Submit via GitHub Issues with "enhancement" label
+Security tooling
 
 📄 License
+
 Educational & Research License
 
 Free for academic & lab use
 
-No commercial redistribution
-
 Attribution required
 
-No warranty provided
+No commercial redistribution
 
-See LICENSE for details
+No warranty
 
-🌟 Acknowledgments
-Splunk for SIEM platform
+🌟 Final Note
 
-Google Gemini for AI assistance
-
-Open Source Community for dependencies
-
-Cybersecurity Educators for inspiration
-
-
-Remember: This tool is for building defenders.
-With great power comes great responsibility.
-Stay ethical. Stay legal. Stay safe. 🛡️
-
-RansomGuard v2.0 | Nine Inch Nails © 2024 | Lab-Safe Ransomware Simulation Platform
+RansomGuard is built to train defenders — not attackers.
+Practice ethically. Stay legal. Stay safe. 🛡️
