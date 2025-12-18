@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/src/assets/ransomguard-logo.png" alt="RansomGuard Banner" width="90%">
+  <img src="/src/assets/ransomguard-logo.jpeg" alt="RansomGuard Banner" width="90%">
 </p>
 
 🛡️ RansomGuard
