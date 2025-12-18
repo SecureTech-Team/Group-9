@@ -222,7 +222,99 @@ Select Windows victim
 Target folder:
 
 C:\Users\Lab\Documents\Test
+Advanced Analysis Capabilities (Optional)
+🧠 Kernel-Mode Driver (Lab-Only)
 
+RansomGuard includes an optional kernel-mode monitoring component designed for advanced ransomware behavior analysis in isolated lab environments.
+
+⚠️ This driver is NOT malicious and does NOT perform exploitation.
+It is used strictly for visibility and forensic analysis.
+
+Capabilities
+
+File system activity monitoring (IRP-based)
+
+Process behavior visibility (file open / rename / write patterns)
+
+Early-stage ransomware behavior observation
+
+Kernel-level telemetry for DFIR research
+
+Use Cases
+
+Detect ransomware-like behavior before user-mode alerts
+
+Analyze low-level file encryption patterns
+
+Train SOC analysts on pre-encryption indicators
+
+Support advanced detection engineering research
+
+Safety Notes
+
+Driver runs only in lab VMs
+
+No persistence or stealth techniques
+
+Can be safely unloaded at any time
+
+VM snapshot recommended before testing
+
+💾 Backup & Recovery Architecture
+🔁 Local Backup Engine
+
+Before any encryption simulation begins, RansomGuard automatically creates safe, recoverable backups of target folders.
+
+Backup features:
+
+ZIP-based archives with metadata
+
+Timestamped versions
+
+Integrity verification
+
+One-click restore from dashboard
+
+☁️ Azure Backup Integration (Optional)
+
+RansomGuard supports forwarding backups to Microsoft Azure for offsite ransomware recovery simulation.
+
+This simulates enterprise-grade backup strategies used in real-world SOC & IR environments.
+
+Azure Backup Flow
+Victim Folder
+   ↓
+Local Backup (ZIP)
+   ↓
+Backend Orchestrator
+   ↓
+Azure Blob Storage
+
+Supported Azure Services
+
+Azure Blob Storage
+
+Azure Backup Vault (simulation mode)
+
+Secure access via SAS tokens or Managed Identity (lab)
+
+Benefits
+
+Demonstrates offsite immutable backups
+
+Simulates real ransomware recovery scenarios
+
+Teaches best practices for disaster recovery
+
+Adds realism to SOC tabletop & hands-on labs
+
+Example Use Case
+
+Ransomware encrypts local files
+
+Local backups deleted (simulated)
+
+Azure backup used for full recovery
 
 Enable Auto-Backup
 
