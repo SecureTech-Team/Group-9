@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="/src/assets/ransomguard-logo.png" alt="RansomGuard Banner" width="90%">
+</p>
+
 🛡️ RansomGuard
 Lab-Safe Ransomware Simulation & SOC Response Platform
 
