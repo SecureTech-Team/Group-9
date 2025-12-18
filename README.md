@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="/src/assets/ransomguard-logo.jpeg" alt="RansomGuard Banner" width="90%">
+  <img src="/src/assets/ransomguard-logo.jpeg" alt="RansomGuard Banner" width="90%" height="80%">
 </p>
 
 🛡️ RansomGuard
@@ -29,16 +29,10 @@ Practice DFIR evidence collection
 All actions are controlled, reversible, and lab-safe.
 
 🏗️ High-Level Architecture
-┌───────────────┐        ┌───────────────┐        ┌───────────────┐
-│ Victim Agent  │ ───▶   │  Splunk SIEM  │  ◀───  │ RansomGuard   │
-│ (Win / Linux) │        │ (Detection)   │        │ Dashboard     │
-└───────────────┘        └───────────────┘        └───────────────┘
-        │                        │                         │
-        ▼                        ▼                         ▼
-┌───────────────┐        ┌───────────────┐        ┌───────────────┐
-│ File Ops &    │        │ Alerts &      │        │ Response &    │
-│ Encryption    │        │ Correlation   │        │ Orchestration │
-└───────────────┘        └───────────────┘        └───────────────┘
+<p align="center">
+  <img src="/src/assets/Gemini_Generated_Image_f0xbenf0xbenf0xb.png" alt="High-Level Architecture" width="90%" height="90%">
+</p>
+
 
 ✨ Key Features
 🔐 Ransomware Simulation
