@@ -1,382 +1,150 @@
 <p align="center">
-  <img src="/src/assets/ransomguard-logo.jpeg" alt="RansomGuard Banner" width="90%" height="80%">
+  <img src="/src/assets/ransomguard-logo.jpeg" alt="RansomGuard Banner" width="85%">
 </p>
 
-🛡️ RansomGuard
-
-Lab-Safe Ransomware Simulation & SOC Response Platform
-
-Hackathon Group-9 | Nine Inch Nails — Offensive & Defensive Cybersecurity
-
-A controlled, educational ransomware behavior simulation platform designed for SOC training, detection engineering, and incident response practice in isolated lab environments.
-
-⚠️ LAB-ONLY & EDUCATIONAL USE
-This project does NOT contain real malware and must never be used in production or unauthorized systems.
-
-🎯 Project Overview
-RansomGuard bridges offensive simulation with defensive SOC operations, allowing blue teams to:
-
-✅ Simulate ransomware behavior safely
-
-✅ Detect activity via SIEM (Splunk)
-
-✅ Analyze alerts and timelines
-
-✅ Execute response & recovery workflows
-
-✅ Practice DFIR evidence collection
-
-All actions are controlled, reversible, and lab-safe.
-
-🏗️ High-Level Architecture
+<h1 align="center">RansomGuard</h1>
 <p align="center">
-  <img src="/src/assets/Gemini_Generated_Image_f0xbenf0xbenf0xb.png" alt="High-Level Architecture" width="90%" height="90%">
+Lab-Safe Ransomware Simulation & SOC Response Platform<br>
+Hackathon Group-9 | Nine Inch Nails
 </p>
-✨ Key Features
-🔐 Ransomware Simulation
-Windows & Linux victim agents
 
-Lab-safe encryption & decryption
+<hr>
 
-Realistic file-operation behavior
+<h2>Overview</h2>
+<p>
+RansomGuard is a controlled and educational ransomware behavior simulation platform designed for
+Security Operations Center (SOC) training, detection engineering, and incident response practice
+within isolated lab environments.
+</p>
 
-Targeted folder execution
+<p>
+The project focuses exclusively on defensive cybersecurity operations and does not include real
+malware or harmful techniques.
+</p>
 
-Backup-aware simulation
+<hr>
 
-🚨 Detection & Visibility
-Splunk SIEM integration
+<h2>Project Scope</h2>
+<ul>
+  <li>Safe simulation of ransomware-like file encryption behavior</li>
+  <li>SIEM-based detection using Splunk</li>
+  <li>Centralized SOC-style monitoring and alerting</li>
+  <li>Incident investigation, response, and recovery workflows</li>
+  <li>DFIR artifact collection for analysis and reporting</li>
+</ul>
 
-Real-time logs & alerts
+<hr>
 
-SOC-style dashboard
+<h2>High-Level Architecture</h2>
+<p align="center">
+  <img src="/src/assets/Gemini_Generated_Image_f0xbenf0xbenf0xb.png" width="85%">
+</p>
 
-Saved search–based detections
+<hr>
 
-Incident timeline visualization
+<h2>Key Features</h2>
 
-🛡️ Response & DFIR
-Simulated containment actions
+<h3>Ransomware Simulation</h3>
+<ul>
+  <li>Windows and Linux endpoint agents</li>
+  <li>Lab-safe file encryption and decryption</li>
+  <li>Realistic file system activity patterns</li>
+  <li>Targeted folder-based execution</li>
+  <li>Backup-aware simulation flow</li>
+</ul>
 
-One-click restore from backups
+<h3>Detection and Visibility</h3>
+<ul>
+  <li>Splunk SIEM integration</li>
+  <li>Real-time log collection and alerting</li>
+  <li>SOC-style web dashboard</li>
+  <li>Saved search–based detections</li>
+  <li>Incident timeline visualization</li>
+</ul>
 
-Forensic artifacts collection
+<h3>Incident Response and DFIR</h3>
+<ul>
+  <li>Analyst-driven response actions</li>
+  <li>One-click restore from backups</li>
+  <li>Forensic artifact collection</li>
+  <li>Memory dump simulation</li>
+  <li>Evidence packaging for investigation</li>
+</ul>
 
-Memory dump simulation
+<hr>
 
-Evidence packaging for analysis
+<h2>Quick Start Guide</h2>
 
-🤖 AI Assistance
-Alert summarization
+<h3>Prerequisites</h3>
+<ul>
+  <li>Node.js 16+</li>
+  <li>Python 3.8+</li>
+  <li>npm or yarn</li>
+  <li>Splunk Enterprise or Splunk Cloud (lab instance)</li>
+</ul>
 
-Contextual explanations
+<p><b>Recommendation:</b> Use VMware or VirtualBox with isolated lab virtual machines.</p>
 
-Response playbook suggestions
+<h3>Clone the Repository</h3>
 
-Analyst decision support
 
-🚀 Quick Start (Beginner-Friendly)
-1️⃣ Prerequisites
-Make sure these are installed:
-
-Node.js 16+
-
-Python 3.8+
-
-npm or yarn
-
-Splunk Enterprise / Cloud (lab instance)
-
-💡 Recommended: Use VMware / VirtualBox with isolated lab VMs.
-
-2️⃣ Clone the Repository
-bash
 git clone https://github.com/SecureTech-Team/Group-9.git
 cd Group-9
-3️⃣ Install Dependencies
+<h3>Install Dependencies</h3>
 bash
+Copy code
 npm install
-4️⃣ Environment Configuration
-Copy example config:
-
+<h3>Environment Configuration</h3>
 bash
+Copy code
 cp .env.example .env
-Edit .env with your lab IPs:
+Edit the <code>.env</code> file according to your lab setup:
 
 env
-# ===== SPLUNK =====
+Copy code
 SPLUNK_HOST=https://splunk_ip:8089
 SPLUNK_USER=admin
 SPLUNK_PASS=admin
 RANSOM_INDEX=ransom
 ALERT_SAVEDSEARCH=alert
 
-# ===== VICTIM AGENTS =====
 VICTIM_IP_WINDOWS=192.168.30.186
 VICTIM_IP_LINUX=192.168.30.191
 VICTIM_PORT=5001
 
-# ===== AI ASSISTANT =====
 GEMINI_API_KEY=your_api_key_here
-5️⃣ Victim Agent Setup
-🪟 Windows Victim
-bash
-cd victim
-node agent.js
-🐧 Linux Victim
-bash
-cd victim
-node agent.js
-✔️ Agent will start sending logs & heartbeat data.
+<h3>Victim Agent Setup</h3>
+<b>Windows or Linux Endpoint</b>
 
-6️⃣ Start Backend (Orchestrator)
 bash
+Copy code
+cd victim
+node agent.js
+The agent will begin sending heartbeat and log data to the backend.
+
+<h3>Start Backend (Orchestrator)</h3>
+bash
+Copy code
 node server.js
-Backend runs on: http://localhost:5000
+Backend service runs on:
 
-7️⃣ Start Frontend Dashboard
+arduino
+Copy code
+http://localhost:5000
+<h3>Start Frontend Dashboard</h3>
 bash
+Copy code
 npm start
-Dashboard runs on: http://localhost:3000
+Dashboard is available at:
 
-📊 Dashboard Modules
-📋 Logs
-Live Splunk log stream
-
-Filtering by source & time
-
-Raw event inspection
-
-🚨 Alerts
-Splunk saved search alerts
-
-Severity classification
-
-Expandable raw logs
-
-AI-assisted analysis
-
-🖥️ Endpoints
-Victim agent status
-
-OS & system metadata
-
-Last-seen timestamps
-
-⚡ Simulation Control
-Select Windows / Linux victim
-
-Choose target folder
-
-Encrypt / Decrypt actions
-
-Backup creation & restore
-
-Memory dump collection
-
-🕒 Incident Timeline
-Real-time correlated events
-
-Chronological view
-
-Exportable for reports
-
-🧪 Demo Scenario (Hackathon Ready)
-Phase 1 – Baseline
-Show clean logs
-
-All endpoints healthy
-
-No alerts
-
-Phase 2 – Attack Simulation
-From dashboard:
-
-Select Windows victim
-
-Target folder: C:\Users\Lab\Documents\Test
-
-Click Encrypt
-
-Observe:
-
-File encryption simulation
-
-Backup creation
-
-Memory dump capture
-
-Phase 3 – Detection
-Splunk alert fires
-
-Dashboard shows alert
-
-Expand raw events
-
-AI explains context
-
-Phase 4 – Response
-Simulated containment
-
-Collect memory dump
-
-Gather forensic artifacts
-
-Phase 5 – Recovery
-Select backup
-
-Restore original files
-
-Verify recovery
-
-Review timeline
-
-🔎 Example Detection Rule (Splunk)
+arduino
+Copy code
+http://localhost:3000
+<hr> <h2>Detection Example (Splunk)</h2>
 spl
-index=ransom sourcetype="ransom:fileops" 
-| stats count by host, file_extension 
-| where count > 100 
+Copy code
+index=ransom sourcetype="ransom:fileops"
+| stats count by host, file_extension
+| where count > 100
 | eval severity=if(count>500,"Critical","High")
-🛡️ Safety & Ethics
-✅ What We Do
-No real malware
-
-No persistence
-
-No lateral movement
-
-No data exfiltration
-
-Fully reversible actions
-
-❌ What We Never Do
-Never use in production
-
-Never use without consent
-
-Never distribute as offensive tool
-
-📈 Learning Outcomes
-Blue Teams
-Ransomware detection tuning
-
-Incident triage & response
-
-Timeline reconstruction
-
-DFIR artifact handling
-
-Red Teams
-Defensive visibility insight
-
-Detection engineering awareness
-
-SOC workflow understanding
-
-Students
-End-to-end incident lifecycle
-
-SIEM operations
-
-SOC workflows
-
-Professional reporting
-
-🧠 Advanced Analysis Capabilities (Optional)
-RansomGuard includes an optional kernel-mode monitoring component designed for advanced ransomware behavior analysis in isolated lab environments.
-
-⚠️ This driver is NOT malicious and does NOT perform exploitation. It is used strictly for visibility and forensic analysis.
-
-Capabilities
-File system activity monitoring (IRP-based)
-
-Process behavior visibility
-
-Early-stage ransomware behavior observation
-
-Kernel-level telemetry for DFIR research
-
-Use Cases
-Detect ransomware-like behavior before user-mode alerts
-
-Analyze low-level file encryption patterns
-
-Train SOC analysts on pre-encryption indicators
-
-Support advanced detection engineering research
-
-Safety Notes
-Driver runs only in lab VMs
-
-No persistence or stealth techniques
-
-Can be safely unloaded at any time
-
-VM snapshot recommended before testing
-
-💾 Backup & Recovery Architecture
-🔁 Local Backup Engine
-Before any encryption simulation begins, RansomGuard automatically creates safe, recoverable backups of target folders.
-
-Backup features:
-
-ZIP-based archives with metadata
-
-Timestamped versions
-
-Integrity verification
-
-One-click restore from dashboard
-
-☁️ Azure Backup Integration (Optional)
-RansomGuard supports forwarding backups to Microsoft Azure for offsite ransomware recovery simulation.
-
-Azure Backup Flow:
-
-text
-Victim Folder → Local Backup (ZIP) → Backend Orchestrator → Azure Blob Storage
-Supported Azure Services:
-
-Azure Blob Storage
-
-Azure Backup Vault (simulation mode)
-
-Secure access via SAS tokens or Managed Identity (lab)
-
-Benefits:
-
-Demonstrates offsite immutable backups
-
-Simulates real ransomware recovery scenarios
-
-Teaches best practices for disaster recovery
-
-Adds realism to SOC tabletop & hands-on labs
-
-Example Use Case:
-
-Ransomware encrypts local files
-
-Local backups deleted (simulated)
-
-Azure backup used for full recovery
-
-<p align="center">
-  <img src="/src/assets/Gemini_Generated_Image_gfl0bkgfl0bkgfl0 (1).png" alt="High-Level Architecture" width="90%" height="90%">
-</p>
-
-📄 License
-Educational & Research License
-
-Free for academic & lab use
-
-Attribution required
-
-No commercial redistribution
-
-No warranty
-
-🌟 Final Note
-RansomGuard is built to train defenders — not attackers.
-Practice ethically. Stay legal. Stay safe. 🛡️
-
+<hr> <h2>Backup and Recovery</h2> <p> RansomGuard automatically creates safe backups before any encryption simulation begins. Backups are managed centrally and can optionally be forwarded to cloud storage for offsite recovery scenarios. </p> <p align="center"> <img src="/src/assets/Gemini_Generated_Image_gfl0bkgfl0bkgfl0 (1).png" width="85%"> </p> <hr> <h2>Safety and Ethics</h2> <ul> <li>No real malware is used</li> <li>No persistence or lateral movement</li> <li>No data exfiltration</li> <li>All actions are reversible</li> <li>Lab-only and educational use</li> </ul> <hr> <h2>License</h2> <p> Educational and Research License<br> Free for academic and lab use<br> Attribution required<br> No commercial redistribution </p> <hr> <p align="center"> <b>RansomGuard is built to train defenders, not attackers.</b> </p> 
