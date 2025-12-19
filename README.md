@@ -21,16 +21,16 @@ detection engineering, and incident response practice in isolated lab environmen
 RansomGuard is an **educational and research-focused platform** that simulates
 ransomware-like behavior **without using real malware**.
 
-The platform allows defenders to practice the **complete ransomware incident lifecycle**
-inside a safe laboratory environment:
+The platform enables defenders to practice the **complete ransomware incident lifecycle**
+inside a safe and fully isolated laboratory environment:
 
-- Detection
-- Investigation
-- Containment
-- Forensics
-- Recovery
+- Detection  
+- Investigation  
+- Containment  
+- Digital Forensics  
+- Recovery  
 
-All actions are controlled, reversible, and designed strictly for lab usage.
+All actions are controlled, reversible, and strictly intended for **lab usage only**.
 
 ---
 
@@ -40,7 +40,7 @@ RansomGuard bridges **offensive simulation** with **defensive SOC operations** b
 combining controlled ransomware behavior with SIEM-based detection and response workflows.
 
 The project demonstrates how modern SOC teams detect, analyze, and recover from
-ransomware incidents using real-world tools and processes.
+ransomware incidents using **real-world tools, architectures, and analyst workflows**.
 
 ---
 
@@ -53,11 +53,11 @@ ransomware incidents using real-world tools and processes.
 ### Core Components
 
 - Victim Agents (Windows / Linux)
-- Backend Orchestrator (Node.js)
+- Backend Orchestrator (Node.js / Express)
 - Splunk SIEM
 - Web-Based SOC Dashboard (React)
 - Backup & Recovery Engine
-- Optional Advanced Analysis Components
+- Optional AI & Advanced Analysis Components
 
 ---
 
@@ -65,40 +65,40 @@ ransomware incidents using real-world tools and processes.
 
 ### 4.1 Ransomware Simulation Engine
 
-- Windows and Linux victim agents
-- Lab-safe encryption and decryption
-- Targeted folder execution
-- Realistic file operation patterns
-- Backup-aware simulation workflow
+- Windows and Linux victim agents  
+- Lab-safe encryption and decryption  
+- Targeted folder execution  
+- Realistic file operation patterns  
+- Backup-aware simulation workflow  
 
 ---
 
 ### 4.2 Detection & Visibility
 
-- Native Splunk SIEM integration
-- Real-time log ingestion
-- Saved-search-based detections
-- Incident timeline correlation
-- Raw event inspection
+- Native Splunk SIEM integration  
+- Real-time log ingestion  
+- Saved-search-based detections  
+- Incident timeline correlation  
+- Raw event inspection  
 
 ---
 
 ### 4.3 Response & DFIR
 
-- Simulated containment actions
-- Memory dump collection (simulation)
-- Forensic artifact gathering
-- Evidence packaging
-- One-click recovery from backups
+- Simulated containment actions  
+- Memory dump collection (lab-safe)  
+- Forensic artifact gathering  
+- Evidence packaging  
+- One-click recovery from backups  
 
 ---
 
-### 4.4 AI-Assisted Analysis
+### 4.4 AI-Assisted Analysis (Optional)
 
-- Alert summarization
-- Contextual explanations
-- Suggested response playbooks
-- Analyst decision support
+- Alert summarization  
+- Contextual explanations  
+- Suggested response playbooks  
+- Analyst decision support  
 
 ---
 
@@ -116,25 +116,21 @@ Minimum recommended setup:
 |---|---|
 | Splunk Server | Log ingestion and detection |
 | Victim Endpoint | Simulation target (Windows/Linux) |
-| Control Node | Backend and dashboard |
+| Control Node | Backend & dashboard |
 
-All systems must be on the same isolated lab network.
+All systems must be on the **same isolated lab network**.
 
 ---
 
 ### Step 1 — Start Splunk (First)
 
-Splunk must be running before any other component.
+Splunk **must be running before any other component**.
 
-1. Start Splunk Enterprise or Splunk Cloud
+1. Start Splunk Enterprise or Splunk Cloud  
 2. Verify access:
-   - Web: `http://<splunk_ip>:8000`
-   - Management: `https://<splunk_ip>:8089`
+   - Web UI: `http://<splunk_ip>:8000`
+   - Management API: `https://<splunk_ip>:8089`
 3. Create or verify index:
-ransom
-
-yaml
-Copy code
 
 ---
 
@@ -142,144 +138,134 @@ Copy code
 
 On the **Control Node**:
 
-
+```bash
 git clone https://github.com/SecureTech-Team/Group-9.git
 cd Group-9
-Step 3 — Install Dependencies
-bash
-Copy code
+```
+### Step 3 — Install Dependencies
+```bash
 npm install
-Step 4 — Configure Environment Variables
-bash
-Copy code
+```
+```bash
+If you encounter dependency errors, run instead:
+
+npm install --legacy-peer-deps
+```
+
+### Step 4 — Configure Environment Variables
+```bash
 cp .env.example .env
+```
+
 Edit .env:
 
-env
-Copy code
 # SPLUNK
+```bash
 SPLUNK_HOST=https://<splunk_ip>:8089
 SPLUNK_USER=admin
 SPLUNK_PASS=admin
 RANSOM_INDEX=ransom
 ALERT_SAVEDSEARCH=alert
-
+```
 # VICTIM AGENTS
+```bash
 VICTIM_IP_WINDOWS=<windows_victim_ip>
 VICTIM_IP_LINUX=<linux_victim_ip>
 VICTIM_PORT=5001
-
+```
 # AI (OPTIONAL)
+```bash
 GEMINI_API_KEY=<your_api_key>
-Step 5 — Start Victim Agent
-On each victim endpoint:
+```
+### Step 5 — Start Victim Agent
 
-bash
-Copy code
+On each victim endpoint:
+```bash
 cd victim
 node agent.js
-The agent starts sending heartbeat and baseline telemetry to Splunk.
+```
 
-Step 6 — Verify Telemetry in Splunk
+The agent:
+
+Sends heartbeat telemetry
+
+Generates baseline logs
+
+Enables simulation control
+
+### Step 6 — Verify Telemetry in Splunk
+
 In Splunk Search:
 
 Confirm heartbeat logs
 
 Confirm host visibility
 
-This ensures connectivity and agent health.
+This ensures agent health and connectivity.
 
-Step 7 — Start Backend Orchestrator
+### Step 7 — Start Backend Orchestrator
+
 On the Control Node:
 
-bash
-Copy code
-node server.js
-The backend API runs on:
+```bash
 
-arduino
-Copy code
+node server.js
+```
+
+Backend API runs on:
+
 http://localhost:5000
+
+
 The backend:
 
 Coordinates simulations
 
 Communicates with Splunk
 
-Manages backups and recovery
+Manages backups & recovery
 
 Serves data to the frontend
+## 6. Frontend Dashboard — SOC Analyst Interface
 
-6. Frontend Dashboard — SOC Analyst Interface
 The frontend dashboard is the primary SOC analyst interface.
 
-It provides centralized visibility and control over the entire platform.
+### Start the Frontend
 
-What the Frontend Does
-The dashboard allows analysts to:
-
-View registered endpoints and health status
-
-Monitor logs and alerts from Splunk
-
-Launch ransomware simulations
-
-Inspect raw events and timelines
-
-Execute response actions
-
-Restore files from backups
-
-The frontend does not perform attacks directly.
-All actions are executed by the backend orchestrator.
-
-Start the Frontend Dashboard
-From the project root directory:
-
-bash
-Copy code
+```bash
 npm start
-This command:
-
-Builds the frontend
-
-Starts the development server
-
-Connects the UI to backend APIs
-
+```
 Access the Dashboard
-Open a browser and navigate to:
 
-arduino
-Copy code
 http://localhost:3000
-You should see:
+Default Login Credentials
+```bash
+Kodu kopyala
+Username: admin
+Password: admin123
+```
+<h2>Dashboard Capabilities</h2>
+Endpoint monitoring
 
-Endpoint list
+Log & alert analysis
 
-Logs module
+Simulation control
 
-Alerts module
+Incident timelines
 
-Simulation controls
+Backup & restore actions
 
-Common Frontend Issues
-Issue	Cause	Fix
-Empty UI	Backend not running	Start node server.js
-No endpoints	Agent not running	Start node agent.js
-Alerts missing	Splunk not running	Verify Splunk services
-
-7. Running the Ransomware Simulation
+<h2>Running the Ransomware Simulation</h2>
 From the dashboard:
 
 Select a victim endpoint
 
-Choose a target folder
-Example:
-
+Choose a target folder:
+```bash
 makefile
-Copy code
+Kodu kopyala
 C:\Users\Lab\Documents\Test
+```
 Start encryption simulation
 
 System behavior:
@@ -292,16 +278,16 @@ Logs are generated
 
 Detection is triggered
 
-8. Detection & Investigation
+<h2>Detection & Investigation</h2>
 Splunk alert fires
 
 Alert appears in dashboard
 
-Raw logs and timeline are available
+Raw logs and timeline available
 
 AI assistant provides context (optional)
 
-9. Response & Recovery
+<h2>Response & Recovery</h2>
 From the dashboard:
 
 Execute simulated containment
@@ -310,16 +296,19 @@ Collect forensic artifacts
 
 Restore data from backups
 
-Review incident timeline
+Review full incident timeline
 
-10. Example Splunk Detection Rule
+<h2>Example Splunk Detection Rule</h2>
+
+```bash
 spl
-Copy code
+Kodu kopyala
 index=ransom sourcetype="ransom:fileops"
 | stats count by host, file_extension
 | where count > 100
 | eval severity=if(count>500,"Critical","High")
-11. Backup & Recovery Architecture
+```
+<h2>Backup & Recovery Architecture</h2>
 Local Backup Engine
 Automatic pre-encryption backups
 
@@ -329,16 +318,16 @@ Integrity verification
 
 One-click restore
 
-Optional Azure Backup Integration
+Optional Cloud Backup (Azure Blob Storage)
 sql
-Copy code
+Kodu kopyala
 Victim Folder
  → Local Backup
  → Backend Orchestrator
  → Azure Blob Storage
-Used to simulate offsite ransomware recovery scenarios.
+Simulates offsite ransomware recovery scenarios.
 
-12. Advanced Analysis (Optional)
+<h2>Advanced Analysis (Optional)</h2>
 Optional kernel-mode monitoring component for DFIR research:
 
 File system activity monitoring
@@ -349,9 +338,9 @@ Early-stage ransomware indicators
 
 Kernel-level telemetry
 
-Runs only in lab environments.
+Lab environments only.
 
-13. Learning Outcomes
+<h2>Learning Outcomes</h2>
 SOC detection engineering
 
 Incident response workflows
@@ -360,9 +349,9 @@ DFIR fundamentals
 
 SIEM operations
 
-Backup and recovery strategies
+Backup & recovery strategies
 
-14. Ethics & Usage Policy
+<h2>Ethics & Usage Policy</h2>
 Educational and research use only
 
 Lab environments only
@@ -373,9 +362,13 @@ No persistence or exploitation
 
 No unauthorized usage
 
-15. License
+<h2>License</h2>
 Educational & Research License
+
 Attribution required
+
 No commercial redistribution
+
 No warranty
 
+Kodu kopyala
