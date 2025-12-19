@@ -21,10 +21,8 @@ const SPLUNK_USER = process.env.SPLUNK_USER;
 const SPLUNK_PASS = process.env.SPLUNK_PASS;
 const RANSOM_INDEX = process.env.RANSOM_INDEX || "ransom";
 
-// ✅ köhnə (geri uyumluluk üçün qalır)
 const ALERT_SAVEDSEARCH = process.env.ALERT_SAVEDSEARCH || "alert";
 
-// ✅ yeni: çoxlu savedsearch adı (env-dən)
 const ALERT_SAVEDSEARCHES = (process.env.ALERT_SAVEDSEARCHES || ALERT_SAVEDSEARCH)
   .split(",")
   .map((s) => s.trim())
@@ -32,14 +30,14 @@ const ALERT_SAVEDSEARCHES = (process.env.ALERT_SAVEDSEARCHES || ALERT_SAVEDSEARC
 
 const app = express();
 app.use(cors());
-app.use(express.json()); // JSON body üçün
+app.use(express.json()); // JSON 
 
-// self-signed sertifikat üçün
+// self-signed 
 const httpsAgent = new https.Agent({
   rejectUnauthorized: false,
 });
 
-// Splunk üçün hazır axios instance
+// Splunk  axios instance
 const splunk = axios.create({
   baseURL: SPLUNK_HOST,
   auth: { username: SPLUNK_USER, password: SPLUNK_PASS },
@@ -73,7 +71,7 @@ async function checkVictimAgent(victimType) {
   }
 }
 
-// ====== GEMINI AI MODEL DISCOVERY (auto seçmə) ======
+// ====== GEMINI AI MODEL DISCOVERY (auto) ======
 let GEMINI_MODEL_NAME = null;
 
 async function ensureGeminiModel() {
