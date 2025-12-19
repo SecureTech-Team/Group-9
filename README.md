@@ -203,7 +203,7 @@ The system will:
 
 ### Clone Repository
 
-```bash
+
 git clone https://github.com/SecureTech-Team/Group-9.git
 cd Group-9
 Install Dependencies
