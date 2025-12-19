@@ -14,6 +14,8 @@ import Navbar from "./components/Navbar";
 import LandPage from "./pages/LandPage";
 import Login from "./pages/Login";
 
+
+
 // ✅ Protected pages (dashboard)
 import Home from "./pages/Home";
 import Logs from "./pages/Logs";

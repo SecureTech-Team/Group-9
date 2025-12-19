@@ -4,6 +4,10 @@ import { API_BASE } from "../config";
 
 const AssistantContext = createContext(null);
 
+
+
+
+
 export function AssistantProvider({ children }) {
   const [messages, setMessages] = useState([]);
   const [attachedLog, setAttachedLog] = useState(null);

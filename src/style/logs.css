@@ -16,8 +16,9 @@
 
   background: var(--bg-elevated);
   box-shadow: 0 20px 45px rgba(15, 23, 42, 0.5);
-  border: 1px solid var(--border-subtle);
   color: var(--text-main);
+  border: 1px;
+  border: 1px solid var(--border-subtle);
 }
 
 .logs-hero-badge {

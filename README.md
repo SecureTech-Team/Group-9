@@ -16,7 +16,7 @@ detection engineering, and incident response practice in isolated lab environmen
 
 ---
 
-## 1. Purpose & Scope
+##  Purpose & Scope
 
 RansomGuard is an **educational and research-focused platform** that simulates
 ransomware-like behavior **without using real malware**.
@@ -226,7 +226,7 @@ Communicates with Splunk
 Manages backups & recovery
 
 Serves data to the frontend
-## 6. Frontend Dashboard — SOC Analyst Interface
+## Frontend Dashboard — SOC Analyst Interface
 
 The frontend dashboard is the primary SOC analyst interface.
 
@@ -240,87 +240,86 @@ Access the Dashboard
 http://localhost:3000
 Default Login Credentials
 ```bash
-Kodu kopyala
 Username: admin
 Password: admin123
 ```
-<h2>Dashboard Capabilities</h2>
-Endpoint monitoring
+### Dashboard Capabilities
+- Endpoint monitoring
 
-Log & alert analysis
+- Log & alert analysis
 
-Simulation control
+- Simulation control
 
-Incident timelines
+- Incident timelines
 
-Backup & restore actions
+- Backup & restore actions
 
-<h2>Running the Ransomware Simulation</h2>
-From the dashboard:
+### Running the Ransomware Simulation
+- From the dashboard:
 
-Select a victim endpoint
+- Select a victim endpoint
 
-Choose a target folder:
+- Choose a target folder:
+
 ```bash
-makefile
-Kodu kopyala
 C:\Users\Lab\Documents\Test
 ```
-Start encryption simulation
+- Start encryption simulation
 
-System behavior:
+- System behavior:
 
-Backup is created
+- Backup is created
 
-Encryption is simulated
+- Encryption is simulated
 
-Logs are generated
+- Logs are generated
 
-Detection is triggered
+- Detection is triggered
 
-<h2>Detection & Investigation</h2>
-Splunk alert fires
+## Detection & Investigation
+- Splunk alert fires
 
-Alert appears in dashboard
+- Alert appears in dashboard
 
-Raw logs and timeline available
+- Raw logs and timeline available
 
-AI assistant provides context (optional)
+- AI assistant provides context (optional)
 
-<h2>Response & Recovery</h2>
-From the dashboard:
+## Response & Recovery
+- From the dashboard:
 
-Execute simulated containment
+- Execute simulated containment
 
-Collect forensic artifacts
+- Collect forensic artifacts
 
-Restore data from backups
+- Restore data from backups
 
-Review full incident timeline
+- Review full incident timeline
 
-<h2>Example Splunk Detection Rule</h2>
+#### Example Splunk Detection Rule
+
 
 ```bash
 spl
-Kodu kopyala
 index=ransom sourcetype="ransom:fileops"
 | stats count by host, file_extension
 | where count > 100
 | eval severity=if(count>500,"Critical","High")
 ```
-<h2>Backup & Recovery Architecture</h2>
-Local Backup Engine
-Automatic pre-encryption backups
+### Backup & Recovery Architecture
 
-Timestamped ZIP archives
+- Local Backup Engine
 
-Integrity verification
+- Automatic pre-encryption backups
 
-One-click restore
+- Timestamped ZIP archives
 
-Optional Cloud Backup (Azure Blob Storage)
-sql
-Kodu kopyala
+- Integrity verification
+
+- One-click restore
+
+### Optional Cloud Backup (Azure Blob Storage)
+
 Victim Folder
  → Local Backup
  → Backend Orchestrator
@@ -340,35 +339,38 @@ Kernel-level telemetry
 
 Lab environments only.
 
-<h2>Learning Outcomes</h2>
-SOC detection engineering
+### Learning Outcomes
 
-Incident response workflows
+- SOC detection engineering
 
-DFIR fundamentals
+- Incident response workflows
 
-SIEM operations
+- DFIR fundamentals
 
-Backup & recovery strategies
+- SIEM operations
 
-<h2>Ethics & Usage Policy</h2>
-Educational and research use only
+- Backup & recovery strategies
 
-Lab environments only
+### Ethics & Usage Policy
 
-No real malware
+- Educational and research use only
 
-No persistence or exploitation
+- Lab environments only
 
-No unauthorized usage
+- No real malware
 
-<h2>License</h2>
-Educational & Research License
 
-Attribution required
+- No persistence or exploitation
 
-No commercial redistribution
+- No unauthorized usage
 
-No warranty
 
-Kodu kopyala
+### License
+- Educational & Research License
+
+- Attribution required
+
+- No commercial redistribution
+
+- No warranty
+
