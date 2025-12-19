@@ -108,7 +108,7 @@ This section explains **exactly what to run, in which order, and why**.
 
 ---
 
-### Step 0 — Lab Topology
+### Step 1 — Lab Topology
 
 Minimum recommended setup:
 
@@ -122,7 +122,7 @@ All systems must be on the **same isolated lab network**.
 
 ---
 
-### Step 1 — Start Splunk (First)
+### Step 2 — Start Splunk (First)
 
 Splunk **must be running before any other component**.
 
@@ -134,7 +134,7 @@ Splunk **must be running before any other component**.
 
 ---
 
-### Step 2 — Clone Repository
+### Step 3 — Clone Repository
 
 On the **Control Node**:
 
@@ -142,7 +142,7 @@ On the **Control Node**:
 git clone https://github.com/SecureTech-Team/Group-9.git
 cd Group-9
 ```
-### Step 3 — Install Dependencies
+### Step 4 — Install Dependencies
 ```bash
 npm install
 ```
@@ -152,7 +152,7 @@ If you encounter dependency errors, run instead:
 npm install --legacy-peer-deps
 ```
 
-### Step 4 — Configure Environment Variables
+### Step 5 — Configure Environment Variables
 ```bash
 cp .env.example .env
 ```
@@ -181,7 +181,6 @@ GEMINI_API_KEY=<your_api_key>
 
 On each victim endpoint:
 ```bash
-cd victim
 node agent.js
 ```
 
@@ -243,6 +242,84 @@ Default Login Credentials
 Username: admin
 Password: admin123
 ```
+
+## Kernel-Mode Driver — Process & File System Control
+
+RansomGuard includes an **optional kernel-mode driver component** designed for
+advanced monitoring and research-oriented DFIR scenarios.
+
+This component is implemented using a **Windows File System Minifilter Driver**
+and operates strictly in **lab-only environments**.
+
+---
+
+### Purpose of the Kernel Driver
+
+The kernel-mode driver provides **low-level visibility and control** over system
+activities that are typically targeted or abused by ransomware.
+
+Specifically, the driver is responsible for:
+
+- Monitoring file system operations (create, write, rename, delete)
+- Tracking process creation and termination
+- Grouping related processes using internal identifiers
+- Detecting abnormal or high-frequency file modification patterns
+- Supporting early-stage ransomware behavior analysis
+
+---
+
+### Process Management & Tracking
+
+The driver maintains internal structures to manage and correlate processes:
+
+- **Process IDs (PIDs)** are tracked as they are created and terminated
+- Related processes can be grouped under shared identifiers
+- Process relationships are preserved to understand ransomware execution chains
+- This enables correlation between:
+  - Parent and child processes
+  - File system activity and originating processes
+
+---
+
+### File System Monitoring
+
+Using the Windows minifilter framework, the driver intercepts file system events such as:
+
+- File creation and modification
+- Rapid bulk file changes
+- Suspicious rename or extension changes
+- Directory-level activity patterns
+
+These events can be forwarded to user-mode components for logging, analysis,
+and visualization within the SOC dashboard.
+
+---
+
+### Integration with RansomGuard
+
+The kernel driver is designed to work alongside:
+
+- User-mode victim agents
+- Backend orchestrator
+- SIEM and logging pipeline
+- SOC dashboard visualization
+
+It **does not execute encryption**, does **not deploy malware**, and does **not persist**
+outside the lab environment.
+
+---
+
+### Safety & Scope
+
+- Lab environments only
+- Educational and research use
+- No persistence mechanisms
+- No exploitation or privilege escalation
+- Fully controlled and removable
+
+> The kernel-mode driver is optional and intended for **advanced DFIR research,
+behavioral detection experiments, and academic demonstrations**.
+
 ### Dashboard Capabilities
 - Endpoint monitoring
 
