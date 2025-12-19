@@ -25,6 +25,9 @@ function normalizeSeverity(a) {
     return "Low";
   }
 
+
+  
+
   const s = String(raw || "").trim().toLowerCase();
   if (s.includes("crit")) return "Critical";
   if (s.includes("high")) return "High";

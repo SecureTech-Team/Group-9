@@ -142,7 +142,7 @@ Copy code
 
 On the **Control Node**:
 
-```bash
+
 git clone https://github.com/SecureTech-Team/Group-9.git
 cd Group-9
 Step 3 — Install Dependencies
