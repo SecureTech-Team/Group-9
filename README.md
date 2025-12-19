@@ -184,6 +184,7 @@ index=ransom sourcetype="ransom:fileops"
 <h3>🛡️ Safety & Ethics</h3>
 <b>✅ What We Do</b>
 
+
 <ul> <li>No real malware</li> <li>No persistence</li> <li>No lateral movement</li> <li>No data exfiltration</li> <li>Fully reversible actions</li> </ul>
 <b>❌ What We Never Do</b>
 
